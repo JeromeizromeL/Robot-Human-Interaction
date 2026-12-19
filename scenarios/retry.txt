@@ -1,0 +1,5 @@
+# Clarification is available once at each stage.
+unclear     retry_consent
+yes         request
+unclear     retry_request
+hours       answered

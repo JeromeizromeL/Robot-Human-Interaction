@@ -1,0 +1,3 @@
+yes         request
+unclear     retry_request
+stop        stopped

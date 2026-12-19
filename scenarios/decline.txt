@@ -1,0 +1,3 @@
+# An uncertain response does not grant consent.
+unclear     retry_consent
+no          declined

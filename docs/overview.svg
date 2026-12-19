@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 347" width="1080" height="347" font-family="Arial, Liberation Sans, sans-serif" role="img"><title>How the simulator handles uncertainty</title>
+<rect width="1080" height="347" rx="20" fill="#101f30"/>
+<rect x="36" y="28" width="6" height="32" rx="3" fill="#f7cc72"/>
+<text x="58" y="55" fill="white" font-size="32" font-weight="700">How the simulator handles uncertainty</text>
+<rect x="36" y="86" width="308" height="184" rx="13" fill="#1c3349"/>
+<path d="M3 4h32v23H19L9 36v-9H3z M9 12h19m-19 7h12" transform="translate(57 106)" stroke="#f7cc72" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="56" y="183" fill="white" font-size="25" font-weight="700">Ask permission</text>
+<text x="56" y="218" fill="#e7f0fa" font-size="20" font-weight="400">The visitor says yes and</text>
+<text x="56" y="244" fill="#e7f0fa" font-size="20" font-weight="400">sees the request menu.</text>
+<path d="M353 178h22m-9-9 9 9-9 9" fill="none" stroke="#f7cc72" stroke-width="3"/>
+<rect x="386" y="86" width="308" height="184" rx="13" fill="#1c3349"/>
+<path d="M34 16a15 15 0 0 0-29-1M5 5v10h10M4 22a15 15 0 0 0 29 1m0 10V23H23" transform="translate(407 106)" stroke="#f7cc72" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="406" y="183" fill="white" font-size="25" font-weight="700">First unclear reply</text>
+<text x="406" y="218" fill="#e7f0fa" font-size="20" font-weight="400">Repeat the question once</text>
+<text x="406" y="244" fill="#e7f0fa" font-size="20" font-weight="400">and wait for an answer.</text>
+<path d="M703 178h22m-9-9 9 9-9 9" fill="none" stroke="#f7cc72" stroke-width="3"/>
+<rect x="736" y="86" width="308" height="184" rx="13" fill="#1c3349"/>
+<path d="M35 19a16 16 0 1 1-32 0a16 16 0 1 1 32 0 M13 13h12v12H13z" transform="translate(757 106)" stroke="#f7cc72" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="756" y="183" fill="white" font-size="25" font-weight="700">Second unclear reply</text>
+<text x="756" y="218" fill="#e7f0fa" font-size="20" font-weight="400">Direct the visitor to staff</text>
+<text x="756" y="244" fill="#e7f0fa" font-size="20" font-weight="400">and end the session.</text>
+<text x="36" y="317" fill="#f7cc72" font-size="21" font-weight="700">At any prompt, stop ends the conversation immediately.</text>
+</svg>
