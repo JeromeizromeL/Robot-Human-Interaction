@@ -1,0 +1,11 @@
+# Reproduction environment for the study, in addition to upstream's setup.py.
+# Python 3.10 on Linux. The NumPy-only solvers do not need MuJoCo.
+numpy==1.26.4
+scipy==1.15.3
+mujoco==3.3.7
+matplotlib==3.10.9
+pillow==12.3.0
+pytest==8.4.2
+numba==0.68.1
+opencv-python==4.11.0.86
+mink==0.0.5

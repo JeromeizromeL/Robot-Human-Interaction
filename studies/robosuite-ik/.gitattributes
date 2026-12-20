@@ -1,0 +1,3 @@
+patches/*.patch -text -whitespace
+data/*.csv text eol=lf
+*.py text eol=lf

@@ -1,0 +1,177 @@
+From 90a0923ffd5a9bc172a5dc780305d32d8ae4a242 Mon Sep 17 00:00:00 2001
+From: Jerome Johny <48493257+JeromeizromeL@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 02:15:16 +0000
+Subject: [PATCH] Fix joint addressing and torso rate limits in whole-body IK
+
+Keep model joint IDs for ranges and use MuJoCo's position and velocity
+addresses for state and Jacobian columns. Scale torso rates by their
+slots in the configured solve order. A preceding mobile base can put
+the torso at joint ID 3 but velocity slot 0 on TIAGo.
+
+Preserve uncontrolled positions during FK and reject controlled free
+or ball joints, which require more than one coordinate per command.
+
+Exercise reordered and partial solves, null-space posture, range
+clipping and uncontrolled free and ball joints in small MJCF models.
+
+Assisted-by: OpenAI Codex
+---
+ robosuite/utils/ik_utils.py             | 31 +++++-----
+ tests/test_controllers/test_ik_utils.py | 75 +++++++++++++++++++++++++
+ 2 files changed, 93 insertions(+), 13 deletions(-)
+ create mode 100644 tests/test_controllers/test_ik_utils.py
+
+diff --git a/robosuite/utils/ik_utils.py b/robosuite/utils/ik_utils.py
+index 0f08abb..65e1d92 100644
+--- a/robosuite/utils/ik_utils.py
++++ b/robosuite/utils/ik_utils.py
+@@ -50,7 +50,15 @@ class IKSolver:
+             self.full_model.site(robot_config["end_effector_sites"][i]).id
+             for i in range(len(robot_config["end_effector_sites"]))
+         ]
+-        self.dof_ids = np.array([self.full_model.joint(name).id for name in robot_config["joint_names"]])
++        # IK uses one scalar per controlled joint, in joint_names order. Other
++        # joints (e.g. a free base) can shift qpos and qvel by different amounts.
++        self.joint_ids = np.array([self.full_model.joint(name).id for name in self.joint_names], dtype=int)
++        joint_types = self.full_model.jnt_type[self.joint_ids]
++        if not np.all(np.isin(joint_types, [mujoco.mjtJoint.mjJNT_HINGE, mujoco.mjtJoint.mjJNT_SLIDE])):
++            raise ValueError("IKSolver only supports hinge and slide joints in joint_names.")
++        self.qpos_ids = self.full_model.jnt_qposadr[self.joint_ids]
++        self.dof_ids = self.full_model.jnt_dofadr[self.joint_ids]
++        self.torso_indices = [i for i, name in enumerate(self.joint_names) if "torso" in name]
+         # self.actuator_ids = np.array([self.full_model.actuator(name).id for name in robot_config['joint_names']])  # this works if actuators match joints
+         self.actuator_ids = np.array([i for i in range(20)])  # TODO no hardcode; cur for GR1; model.nu is 32
+         self.key_id = (
+@@ -180,7 +188,8 @@ class IKSolver:
+ 
+     def forward_kinematics(self, qpos: np.ndarray) -> Dict[str, np.ndarray]:
+         data = mujoco.MjData(self.full_model)
+-        data.qpos[self.dof_ids] = qpos
++        data.qpos[:] = self.full_model_data.qpos
++        data.qpos[self.qpos_ids] = qpos
+         mujoco.mj_kinematics(self.full_model, data)
+         return {name: data.site(site_id).xpos for name, site_id in zip(self.site_names, self.site_ids)}
+ 
+@@ -310,7 +319,8 @@ class IKSolver:
+         # Nullspace control: intuitively, (eye - np.linalg.pinv(jac) @ jac)
+         # projects dqs into the nullspace of the Jacobian, which intuitively
+         # only allows movements that don't affect the task space.
+-        dq_null = (eye - np.linalg.pinv(jac) @ jac) @ (self.Kn * (self.q0 - self.full_model_data.qpos[self.dof_ids]))
++        qpos = self.full_model_data.qpos[self.qpos_ids]
++        dq_null = (eye - np.linalg.pinv(jac) @ jac) @ (self.Kn * (self.q0 - qpos))
+         self.dq += dq_null
+ 
+         if self.max_dq > 0:
+@@ -318,18 +328,13 @@ class IKSolver:
+             if dq_abs_max > self.max_dq:
+                 self.dq *= self.max_dq / dq_abs_max
+ 
+-        torso_joint_ids = [self.full_model.joint(name).id for name in self.joint_names if "torso" in name]
+-        if len(torso_joint_ids) > 0 and self.max_dq_torso > 0:
+-            dq_torso = self.dq[torso_joint_ids]
+-            dq_torso_abs_max = np.abs(dq_torso).max()
++        if self.torso_indices and self.max_dq_torso > 0:
++            dq_torso_abs_max = np.abs(self.dq[self.torso_indices]).max()
+             if dq_torso_abs_max > self.max_dq_torso:
+-                dq_torso *= self.max_dq_torso / dq_torso_abs_max
+-            self.dq[torso_joint_ids] = dq_torso
++                self.dq[self.torso_indices] *= self.max_dq_torso / dq_torso_abs_max
+ 
+         # get the desired joint angles by integrating the desired joint velocities
+-        self.q_des = self.full_model_data.qpos[self.dof_ids].copy()
+-        # mujoco.mj_integratePos(self.full_model, self.q_des, self.dq, self.integration_dt)
+-        self.q_des += self.dq * self.integration_dt  # manually integrate q_des
++        self.q_des = qpos + self.dq * self.integration_dt
+ 
+         pre_clip_error = np.inf
+         post_clip_error = np.inf
+@@ -343,7 +348,7 @@ class IKSolver:
+             # self.pre_clip_errors.append(pre_clip_error)
+ 
+         # Set the control signal.
+-        np.clip(self.q_des, *self.full_model.jnt_range[self.dof_ids].T, out=self.q_des)
++        np.clip(self.q_des, *self.full_model.jnt_range[self.joint_ids].T, out=self.q_des)
+ 
+         if self.debug and self.debug_iter % 10 == 0:
+             # compare self.q_des's forward kinematics with target_pos
+diff --git a/tests/test_controllers/test_ik_utils.py b/tests/test_controllers/test_ik_utils.py
+new file mode 100644
+index 0000000..a401156
+--- /dev/null
++++ b/tests/test_controllers/test_ik_utils.py
+@@ -0,0 +1,75 @@
++"""Regression tests for mapping whole-body IK commands into a MuJoCo model."""
++
++import mujoco
++import numpy as np
++import pytest
++
++from robosuite.utils.ik_utils import IKSolver
++
++
++def make_solver(joint_names, prefix=""):
++    # Only the arm and torso translate the tip in x and z. The y offset
++    # is not controlled and the head has no effect on the tip.
++    model = mujoco.MjModel.from_xml_string(
++        f"""
++        <mujoco>
++          <worldbody>
++            {prefix}
++            <body>
++              <joint name="offset" type="slide" axis="0 1 0"/>
++              <geom size=".01"/>
++              <body>
++                <joint name="torso" type="slide" axis="0 0 1" range="-.5 .5"/>
++                <joint name="arm" type="slide" axis="1 0 0" range="-.25 .25"/>
++                <geom size=".01"/>
++                <site name="tip"/>
++                <body>
++                  <joint name="head" type="slide" range="-1 1"/>
++                  <geom size=".01"/>
++                </body>
++              </body>
++            </body>
++          </worldbody>
++        </mujoco>
++    """
++    )
++    data = mujoco.MjData(model)
++    data.joint("offset").qpos[:] = 0.03
++    data.joint("torso").qpos[:] = 0.1
++    data.joint("arm").qpos[:] = 0.2
++    data.joint("head").qpos[:] = -0.4
++    mujoco.mj_forward(model, data)
++    config = dict(joint_names=joint_names, end_effector_sites=["tip"], nullspace_gains=np.ones(len(joint_names)))
++    return IKSolver(model, data, config, damping=0.5, integration_dt=0.1, max_dq=4.0, max_dq_torso=0.2)
++
++
++@pytest.mark.parametrize("names", [["torso", "arm"], ["arm", "torso"], ["torso"]])
++def test_torso_limit_uses_solver_order(names):
++    solver = make_solver(names)
++    solver.solve(np.array([0.3, 0.03, 0.175, 0, 0, 0]), Kpos=1.0)
++
++    # Orthogonal unit axes give dq = delta / (dt * (1 + damping**2)).
++    # Only the torso should be slowed from 0.6 to 0.2.
++    expected = {"torso": 0.2, "arm": 0.8}
++    np.testing.assert_allclose(solver.dq, [expected[name] for name in names])
++
++
++@pytest.mark.parametrize("joint_type", ["free", "ball"])
++def test_ik_after_uncontrolled_joint(joint_type):
++    prefix = f'<body><joint name="other" type="{joint_type}"/><geom size=".01"/></body>'
++    solver = make_solver(["arm", "head", "torso"], prefix)
++    qpos = solver.full_model_data.qpos.copy()
++    goal = solver.solve(np.array([0.3, 0.03, 0.175, 0, 0, 0]), Kpos=1.0)
++
++    # The head moves in the nullspace. The arm reaches its upper joint limit.
++    np.testing.assert_allclose(solver.dq, [0.8, 0.4, 0.2])
++    np.testing.assert_allclose(goal, [0.25, -0.36, 0.12])
++    np.testing.assert_allclose(solver.forward_kinematics(goal)["tip"], [0.25, 0.03, 0.12])
++    np.testing.assert_array_equal(solver.full_model_data.qpos, qpos)
++
++
++@pytest.mark.parametrize("joint_type", ["free", "ball"])
++def test_ik_rejects_controlled_multidof_joint(joint_type):
++    prefix = f'<body><joint name="other" type="{joint_type}"/><geom size=".01"/></body>'
++    with pytest.raises(ValueError, match="hinge and slide"):
++        make_solver(["other"], prefix)
