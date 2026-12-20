@@ -48,3 +48,19 @@ Each design has four `probes`. The `twist` array contains linear and angular rat
 To read a compressed table in Python, use `gzip.open(path, "rt", newline="", encoding="utf-8")` and `csv.DictReader`. The space-separated `slots` field lists the physical joints placed at the old numerical indices. It labels the experiment on **both** versions. The corrected code always limits the torso. `probe` runs from 0 to 3 per placement. Columns `y0` through `y14` or `y31` are the returned next positions in restored physical order. Rows contain clean simulation outputs. [The auditor](../audit_groups.py) regenerates the deterministic noise, erasures and corruptions. The records use a fixed gzip timestamp.
 
 Use `python group_example.py` from the parent directory for one corrupted GR1 case or `python audit_groups.py` to recheck the measurements, margin, library design and all membership decisions with NumPy. The main `verify.py` command audits the original study separately.
+
+## Commands recorded with both limits active
+
+[Before](commands/before.csv) · [After](commands/after.csv) · [Summary and counterexample](commands/summary.json) · [Mathematics](../NO_REFERENCE.md)
+
+The two CSV files each have 398 rows. Columns `q0` through `q14` are the starting positions and `y0` through `y14` the requested next positions in `joint_names` order from each side's `model.json`. The lift uses metres and the remaining joints use radians. `posture` is either `reset` or `turned`, with only the two head angles changed. The `case` field is vertical displacement in millimetres for `kind=vertical` and a zero-based sample number for `kind=pose`. There is no physical integration between rows.
+
+The summary uses zero-based indices for slots and rows. For the clip-only test `eligible_slots` includes every axis whose normalized excess over the step cap stays at most 0.004. The `separated_counts` entries count rows strictly above **twice** that level, which is the threshold for worst-case distinguishability. In `boundary_example`, `projected_rows` lists exactly which rows take the alternate head command. The remaining separated rows use the true command and the rows without separation use the midpoint. The [audit](../audit_commands.py) rebuilds and classifies this matrix.
+
+## Three retained GR1 observations
+
+[Before case 524](membership/before-case-524.json) · [After case 524](membership/after-case-524.json) · [Decision totals](membership/summary.json)
+
+The two files contain inputs to `inspect_log.py`. They use a known group size of three. Each starts with four limited measurements from the grouped study. The [test harness](../audit_membership.py) removes one, adds deterministic perturbations up to 0.0039 of each travel to good rows and fabricates a row that suggests a disjoint group. Inference sees no reference outputs, placement labels or target twists. The synthetic damage is an experimental assumption. The raw [grouped records](groups/) remain unmodified.
+
+A decision's lower endpoint is the first error tolerance admitting any group. The upper endpoint is the first admitting a second, distinct group. A recorded tolerance exactly at the upper endpoint permits both. All reported errors are fractions of travel unless the label includes a percent sign.

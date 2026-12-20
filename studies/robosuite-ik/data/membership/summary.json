@@ -1,0 +1,180 @@
+{
+  "injected": 0.0039,
+  "tolerance": 0.004,
+  "before": {
+    "tiago": {
+      "clean": {
+        "decisions": 15,
+        "greatest_lower_endpoint": 7.572749241567595e-18,
+        "least_upper_endpoint": 0.011459155902579165,
+        "median_upper_endpoint": 0.011459155902579208
+      },
+      "stressed": {
+        "decisions": 180,
+        "greatest_lower_endpoint": 0.0039000000000000284,
+        "least_upper_endpoint": 0.007559155902579166,
+        "median_upper_endpoint": 0.012170816013121807
+      },
+      "closest_rival": {
+        "case": 1,
+        "missing": 0,
+        "bad": 1,
+        "decoy": [
+          1
+        ],
+        "first": {
+          "threshold": 0.003900000000000015,
+          "group": [
+            0
+          ],
+          "removed": [
+            0
+          ]
+        },
+        "second": {
+          "threshold": 0.007559155902579166,
+          "group": [
+            1
+          ],
+          "removed": [
+            1
+          ]
+        }
+      }
+    },
+    "gr1": {
+      "clean": {
+        "decisions": 4960,
+        "greatest_lower_endpoint": 1.5770213417970975e-17,
+        "least_upper_endpoint": 0.00954929658551365,
+        "median_upper_endpoint": 0.009549296585513704
+      },
+      "stressed": {
+        "decisions": 59520,
+        "greatest_lower_endpoint": 0.0039000000000000276,
+        "least_upper_endpoint": 0.005649296585513638,
+        "median_upper_endpoint": 0.0077278704421478855
+      },
+      "closest_rival": {
+        "case": 169,
+        "missing": 1,
+        "bad": 3,
+        "decoy": [
+          1,
+          2,
+          3
+        ],
+        "first": {
+          "threshold": 0.0039000000000000007,
+          "group": [
+            0,
+            7,
+            11
+          ],
+          "removed": [
+            2
+          ]
+        },
+        "second": {
+          "threshold": 0.005649296585513638,
+          "group": [
+            0,
+            4,
+            11
+          ],
+          "removed": [
+            2
+          ]
+        }
+      }
+    }
+  },
+  "after": {
+    "tiago": {
+      "clean": {
+        "decisions": 15,
+        "greatest_lower_endpoint": 0.0,
+        "least_upper_endpoint": 0.011459155902579165,
+        "median_upper_endpoint": 0.011459155902579208
+      },
+      "stressed": {
+        "decisions": 180,
+        "greatest_lower_endpoint": 0.003900000000000015,
+        "least_upper_endpoint": 0.007559155902579166,
+        "median_upper_endpoint": 0.007559155902579208
+      },
+      "closest_rival": {
+        "case": 1,
+        "missing": 0,
+        "bad": 1,
+        "decoy": [
+          1
+        ],
+        "first": {
+          "threshold": 0.003900000000000015,
+          "group": [
+            0
+          ],
+          "removed": [
+            0
+          ]
+        },
+        "second": {
+          "threshold": 0.007559155902579166,
+          "group": [
+            1
+          ],
+          "removed": [
+            1
+          ]
+        }
+      }
+    },
+    "gr1": {
+      "clean": {
+        "decisions": 4960,
+        "greatest_lower_endpoint": 0.0,
+        "least_upper_endpoint": 0.00954929658551365,
+        "median_upper_endpoint": 0.009549296585513704
+      },
+      "stressed": {
+        "decisions": 59520,
+        "greatest_lower_endpoint": 0.0039,
+        "least_upper_endpoint": 0.005649296585513638,
+        "median_upper_endpoint": 0.006935394121332046
+      },
+      "closest_rival": {
+        "case": 169,
+        "missing": 1,
+        "bad": 3,
+        "decoy": [
+          3,
+          4,
+          5
+        ],
+        "first": {
+          "threshold": 0.0039,
+          "group": [
+            0,
+            1,
+            2
+          ],
+          "removed": [
+            2
+          ]
+        },
+        "second": {
+          "threshold": 0.005649296585513638,
+          "group": [
+            0,
+            1,
+            4
+          ],
+          "removed": [
+            2
+          ]
+        }
+      }
+    }
+  }
+}

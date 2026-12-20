@@ -11,7 +11,7 @@ BASE = "5ce6643f3092639d08f7b0f90ed1c6a84f50552c"
 PATCH = ROOT / "patches/robosuite-ik.patch"
 
 
-def run(repo, out, *, groups=False):
+def run(repo, out, *, groups=False, logs_only=False):
     if out.exists():
         raise FileExistsError(f"choose a fresh output directory instead of {out}")
     subprocess.run(["git", "-C", repo, "cat-file", "-e", BASE + "^{commit}"], check=True)
@@ -41,6 +41,23 @@ def run(repo, out, *, groups=False):
             print(f"Capturing {side}", flush=True)
             if side == "after":
                 subprocess.run(git + ["apply", PATCH], check=True)
+            if logs_only:
+                subprocess.run(
+                    [
+                        sys.executable,
+                        "-m",
+                        "lab.command_capture",
+                        "--side",
+                        side,
+                        "--out",
+                        out / f"{side}.csv",
+                    ],
+                    cwd=ROOT,
+                    env=env,
+                    check=True,
+                )
+                continue
+            if side == "after":
                 subprocess.run(
                     [sys.executable, "-m", "pytest", "-q", "tests/test_controllers/test_ik_utils.py"],
                     cwd=source,
@@ -66,6 +83,14 @@ def run(repo, out, *, groups=False):
                     env=env,
                     check=True,
                 )
+        if logs_only:
+            subprocess.run(
+                [sys.executable, ROOT / "audit_commands.py", "--commands", out, "--write-summary"],
+                cwd=ROOT,
+                env=env,
+                check=True,
+            )
+            return
         print("Checking the four hand errors on nominal and additional states", flush=True)
         subprocess.run(
             [sys.executable, "-m", "lab.guard", "--out", out / "guard.csv"], cwd=ROOT, env=env, check=True
@@ -95,10 +120,16 @@ if __name__ == "__main__":
         "--repo", type=Path, required=True, help="trusted local clone of ARISE-Initiative/robosuite"
     )
     parser.add_argument("--out", type=Path, required=True, help="new output directory")
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--logs-only",
+        action="store_true",
+        help="only record and audit TIAGo positions with all configured limits enabled",
+    )
+    mode.add_argument(
         "--groups",
         action="store_true",
         help="also capture and audit 39,800 limiter-enabled responses on GR1 and TIAGo",
     )
     args = parser.parse_args()
-    run(args.repo.resolve(), args.out.resolve(), groups=args.groups)
+    run(args.repo.resolve(), args.out.resolve(), groups=args.groups, logs_only=args.logs_only)
