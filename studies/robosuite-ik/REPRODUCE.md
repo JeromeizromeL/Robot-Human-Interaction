@@ -124,3 +124,34 @@ python -m lab.explorer --frames runs/film --out runs/explorer.html
 Open `runs/explorer.html` locally in a current browser with JavaScript enabled. All simulation data and pictures are embedded in the file. No web server is required. The included [browser consistency check](lab/check_lesson.cjs) reads the lesson distributed at the root of the study directory. Run `node lab/check_lesson.cjs` with a current Node.js installation. It checks the GR1 classifications, the ambiguous cases and both TIAGo limit identifications across the corruption budgets.
 
 See the [typesetting instructions](report/README.md) for the report, slide deck and speaking notes. [Validation results](VALIDATION.md) separate the checks of upstream code from checks of this study.
+
+## 10. Check all 398 trajectories and the speed bounds
+
+From the study directory, the first command uses only Python's standard library. It streams the supplied motion and policy logs, matches every case to its one-step experiment, checks all 398,000 integrations, and verifies the summaries. The second uses NumPy to reconstruct extremal velocity histories for the illustrated reach. The third runs the independent linear-programming comparisons with SciPy.
+
+```sh
+python audit_motion.py
+python inspect_peak.py
+python -m pytest -q tests/test_peak_bounds.py tests/test_tracking.py
+```
+
+To rebuild the full trajectory collection, use the trusted pinned robosuite repository, software environment and system dependencies from step 3. Choose a new path. One worker per revision is the default. The original capture used two per revision, four in total. Allow time for 398 complete simulations and enough space for two temporary source checkouts. Parallel workers use separate simulation states.
+
+```sh
+python replay_motion.py --repo runs/source --out runs/feedback --workers 2
+python audit_motion.py --data runs/feedback
+```
+
+The runner uses a fresh directory per source version and a temporary directory for individual trials. It creates the combined compressed files and JSON records at the destination. The collection checks the primary 20 cm reach against the reference physics trace, so use the pinned primary MuJoCo version. This consistency check is deliberately sensitive to dynamics differences.
+
+## 11. Rebuild the tracking viewer
+
+Use the step 3 packages for plots. The viewer builder uses the Python standard library. Use a disposable copy for the plots, which regenerate images in `figures/`. The Node.js check uses the supplied `tracking.html` at the study root. It reads every plotted speed and error value and checks the rounding against the compressed data. It needs Node.js 18 or later.
+
+```sh
+python -m lab.tracking_figures
+python -m lab.tracking_web --out runs/tracking.html
+node lab/check_tracking.cjs
+```
+
+The `runs` folder must exist for the example destination. To test the rebuilt HTML directly, generate it with the default output name `python -m lab.tracking_web` in a disposable copy, followed by `node lab/check_tracking.cjs`. For freshly simulated tables add `--data runs/feedback` to the two Python commands. The Node.js check always uses `data/motion/`. See the [motion study](MOTION.md) and [peak proof](PEAKS.md) for interpretation and limitations.

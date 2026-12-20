@@ -1,0 +1,34 @@
+\page{sampling}{32\enspace /\enspace Appendix B\quad ·\quad Sampling}{Prove that a peak went missing}{You only have the 20 Hz position and velocity readings. Is it possible that the robot stayed below the largest speed you saw in that log?}
+\sub{The missing steps leave a trace}
+Consider consecutive readings separated by $m$ physics steps of length $\delta$. For the scalar lift, the saved simulation satisfies $q_j=q_{j-1}+\delta v_j$ at each step. Subtract the last signed velocity from the total displacement divided by $\delta$. That leaves the sum $D$ of all missing signed velocities. For $m>1$ the smallest possible absolute peak is
+\[
+ D=\frac{q_m-q_0}{\delta}-v_m=\sum_{j=1}^{m-1}v_j,
+ \qquad P_{\min}=\max\!\left(|v_0|,|v_m|,\frac{|D|}{m-1}\right).
+\]
+The largest absolute value must reach at least the magnitude of the mean. Set every hidden velocity equal to that mean to attain this bound. Two hidden values can have arbitrarily large opposite changes with their sum unchanged, so no finite upper bound follows for $m\ge3$.
+\fig{peak-witnesses}{Corrected lift, 700 to 750 ms. Black dots are the two readings. Blue and orange are constructed histories with the same displacement and endpoints. For these examples the change in velocity per tick is bounded by 0.04 m/s. The two panels use different vertical scales. Only the green curve is measured motion.}
+\sub{Different windows answer different questions}
+Across this two-second reach, the 20 Hz peak was 0.07203 m/s. The displacement between 300 and 350 ms forces a peak of at least 0.07920 m/s. This proves that the low-rate velocity record missed a peak. The actual 500 Hz peak came later, at 710 ms, reaching 0.08414 m/s.
+\trail{Read \stlink{PEAKS.md}{the full derivation} or run \ttcode{python inspect_peak.py}. The rule assumes exact signed positions, velocities and the verified scalar integration convention \cites{5}. Noise, wrapped angles or a different integrator require new constraints.}
+
+\page{peakproof}{33\enspace /\enspace Appendix B\quad ·\quad Bounds}{How large could the peak be?}{Declare a maximum change $h$ in signed velocity per tick. Endpoint readings now restrict every missing value, and the measured displacement further restricts the set of possible histories.}
+\sub{First check whether a history exists}
+Assume $m>1$ and $|v_m-v_0|\le mh$. For each missing tick $j$ form two envelopes
+\[
+ \ell_j=\max(v_0-jh,v_m-(m-j)h),\quad
+ u_j=\min(v_0+jh,v_m+(m-j)h).
+\]
+Both satisfy the increment bound. A history exists precisely when $\sum\ell_j\le D\le\sum u_j$, summing over the interior ticks. To attain any intermediate sum, blend the envelopes with a common weight. For a peak cap $p$ covering both endpoints, replace $\ell$ with $\max(\ell,-p)$ and $u$ with $\min(u,p)$. The same test gives the smallest feasible peak.
+\sub{The highest attainable value at tick $i$}
+Holding $v_i=p$ forces each $v_j\ge p-h|i-j|$. The extra area above $\ell$ must fit the remaining budget $B=D-\sum\ell_j$. Put $t_j=\ell_j+h|i-j|$. The largest feasible value at $i$ is
+\[
+ p_i=\min\left(u_i,\ \min_{1\le r<m}\frac{B+\sum_{j=1}^{r}t_{(j)}}{r}\right),
+ \qquad t_{(1)}\le\cdots\le t_{(m-1)} .
+\]
+Indeed, $\sum_j\max(0,p-t_j)\le B$ exactly when each sorted prefix sum of $p-t_j$ fits the budget. At this $p_i$, the new lower envelope sums to at most $D$. The new upper envelope $\min(u_j,p_i+h|i-j|)$ dominates any original feasible history because its value at $i$ was at most $p_i$. Interpolate the envelopes again. Both agree at $i$.
+
+Repeat for reversed signs and include the endpoint speeds. Taking the maximum across windows is sharp because neighboring witnesses share identical boundary velocities.
+\begin{focus}
+\textbf{A deliberately loose example.} For the pictured lift, $h=0.04$ m/s per tick permits any whole-run peak from 0.07920 to 0.33274 m/s after correction. This $h$ was chosen after seeing these two traces. Other reaches exceed it. These are mathematical histories under stated constraints. The actuator dynamics may exclude them.
+\end{focus}
+\trail{\stlink{peak_bounds.py}{Implementation and witnesses}\enspace /\enspace \stlink{tests/test_peak_bounds.py}{Independent linear programs}. Testing used 896 linear programs across 64 small instances \cites{15,17}. The study's main motion audit uses the assumption on page 33 only, with no increment bound.}

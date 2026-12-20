@@ -1,0 +1,64 @@
+% One-page, shareable project brief. Build twice with XeLaTeX.
+\RequirePackage{fix-cm}
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=18mm,top=15mm,bottom=15mm]{geometry}
+\usepackage{fontspec,graphicx,xcolor,booktabs,tabularx,hyperref,qrcode}
+\setmainfont{Open Sans}
+\newfontfamily\display{DejaVu Sans}[LetterSpace=-2]
+\newfontfamily\labeltype{Open Sans}[LetterSpace=8]
+\definecolor{ink}{HTML}{102F43}
+\definecolor{sea}{HTML}{006F68}
+\definecolor{muted}{HTML}{455E6B}
+\definecolor{orange}{HTML}{B84120}
+\definecolor{line}{HTML}{C7D8DB}
+\hypersetup{pdftitle={Which joint did the robot limit? A one-page brief},
+pdfauthor={Jerome Johny, with OpenAI Codex assistance},colorlinks=true,urlcolor=sea}
+\newcommand{\project}{https://github.com/JeromeizromeL/Robot-Human-Interaction/tree/main/studies/robosuite-ik}
+\newcommand{\file}[2]{\href{https://github.com/JeromeizromeL/Robot-Human-Interaction/blob/main/studies/robosuite-ik/#1}{#2}}
+\newcommand{\kicker}[1]{{\color{sea}\labeltype\bfseries\fontsize{8.5}{11}\selectfont\MakeUppercase{#1}\par}}
+\newcommand{\sectiontitle}[1]{\par\vspace{5pt}{\display\bfseries\fontsize{13.5}{17}\selectfont #1\par}}
+\newcommand{\fine}[1]{{\color{muted}\fontsize{9.2}{12.6}\selectfont #1\par}}
+\newcommand{\ruleline}{\par\noindent\textcolor{line}{\rule{\linewidth}{.75pt}}\par}
+\newcommand{\quantity}[3]{\begin{minipage}[t]{.313\linewidth}\raggedright
+{\display\bfseries\color{#1}\fontsize{19}{22}\selectfont #2\par}\vspace{3pt}\fine{#3}\end{minipage}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.7pt}
+\setlength{\emergencystretch}{2em}
+\pagestyle{empty}
+\begin{document}
+\color{ink}\raggedright\fontsize{10.8}{14.6}\selectfont
+\kicker{Jerome Johny\quad /\quad Robotics and physical AI\quad /\quad 20 December 2026}
+\vspace{1mm}
+{\display\bfseries\fontsize{25}{29}\selectfont Which joint did the robot limit?\par}
+{\color{muted}\fontsize{12}{16}\selectfont A proposed correction to whole-body inverse kinematics in robosuite\par}
+\ruleline
+\begin{minipage}[t]{.49\linewidth}\vspace{0pt}
+\includegraphics[width=\linewidth]{../figures/tiago-reset.jpg}
+\fine{TIAGo at reset in MuJoCo. The goal is to lift both cyan grip sites to the orange targets, 20 cm higher.}
+\end{minipage}\hfill
+\begin{minipage}[t]{.47\linewidth}\vspace{0pt}\raggedright
+\kicker{The failure}
+The torso is joint 3 in the simulated scene and entry 0 in the controller. The solver used the scene number when applying a rate limit. Entry 3 in that shorter list belongs to the right arm.\par
+\vspace{4pt}For the reach shown, the solver requested \textcolor{orange}{\textbf{1.414 m/s}} at the lift. The correction restored the configured \textcolor{sea}{\textbf{0.200 m/s}} request.
+\end{minipage}
+\ruleline
+\quantity{orange}{179 of 199}{Initial targets over the torso command limit in the original}\hfill
+\quantity{sea}{0 of 199}{Over-limit initial targets with the proposed patch}\hfill
+\quantity{ink}{7 of 7}{New regression cases pass after the change. Six fail before.}
+\ruleline
+\sectiontitle{Separate the command from the motion}
+A two-second simulation showed a cost. Peak torso speed fell from 0.525 to 0.084 m/s. The hands first came within 25 mm RMS of the target at 0.856 s, compared with 0.506 s originally. Across all 199 reaches, the original exceeded the setting on 2,035 of 7,960 updates. The corrected solver had zero exceedances. The \file{tracking.html}{paired viewer} shows all six reaches where peak motion speed rose. The \file{PEAKS.md}{sampling analysis} explains how the slower log can reveal a missed peak.
+\sectiontitle{Identify a misplaced limit from recorded positions}
+A joint that hardly moves can appear limited. At one starting posture, 199 hand requests left three plausible TIAGo joints. Changing the head's starting angles narrowed the list to one. The \file{NO_REFERENCE.md}{interval analysis} gives a sharp boundary for these logs. With a known group size and 0.4\% per-coordinate error allowance, 90 arbitrary responses among 398 can be tolerated. At 91, a constructed recording has two plausible explanations.
+\ruleline
+\begin{minipage}[c]{.79\linewidth}\raggedright
+\kicker{Open evidence\quad /\quad @JeromeizromeL}
+\href{\project}{GitHub study}\enspace /\enspace \file{patches/robosuite-ik.patch}{Two-file patch}\enspace /\enspace \file{VALIDATION.md}{Test logs}\enspace /\enspace \file{report/jerome-johny-robosuite-ik.pdf}{Report}\par
+\fine{The local upstream suite passed 268 tests with 61 skips after correction. The tested base is \href{https://github.com/ARISE-Initiative/robosuite/commit/5ce6643f3092639d08f7b0f90ed1c6a84f50552c}{robosuite 5ce6643}. The test selects TIAGo's supplied whole-body IK configuration. These are simulation results. Upstream review and hardware validation are separate steps.}
+\end{minipage}\hfill
+\begin{minipage}[c]{.176\linewidth}\centering
+{\color{black}\qrcode[height=30mm,level=M]{https://github.com/JeromeizromeL/Robot-Human-Interaction/tree/main/studies/robosuite-ik}}
+\end{minipage}
+\vfill
+\fine{Project direction and publication by Jerome Johny. OpenAI Codex assisted with research, code, simulation and writing. Simulator and model credits, references and methods appear in the technical report.}
+\end{document}

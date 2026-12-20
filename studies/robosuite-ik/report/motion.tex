@@ -1,0 +1,30 @@
+\page{allmotion}{30\enspace /\enspace Appendix B\quad ·\quad Motion}{Follow every target for two seconds}{A corrected first command is only the beginning. What happens when the controller sees the resulting motion and recomputes the next 39 commands?}
+\sub{Repeat the same experiment for both versions}
+Use the 199 targets from page 8. Restore the initial positions and velocities before every reach. Hold the desired hand poses constant. At 20 Hz the controller reads the simulated state and sends fresh requests. At 500 Hz record the torso height, velocity and the RMS of the two hand distances. Every trial's first torso request must match the earlier static test.
+\fig{vertical-tracking}{All 71 vertical offsets between $-100$ and $+250$ mm in 5 mm increments. Panel A uses the largest absolute velocity over 1,001 instants including reset. Panel B combines both hand distances over those same instants. The dotted line locates the example from the main report.}
+\sub{A consistent change in peak speed, at a cost}
+The original solver exceeded the setting on 785 of 2,840 command updates across these vertical reaches. The corrected solver exceeded it on none. Peak simulated torso speed fell in 63 of the 71 pairs and was unchanged to numerical tolerance in eight. In 61 pairs, the lower peak came with greater RMS distance to the hand targets over two seconds.
+\begin{focus}
+\textbf{Crossing a threshold is different from staying there.} The original trajectory entered the 25 mm band at least once in 64 cases. Only 57 stayed inside for the last 100 ms. The corrected trajectory met each condition in 57 cases. The band uses position alone.
+\end{focus}
+\trail{Reproduce each goal with \stlink{replay_motion.py}{the replay script}. \stlink{lab/trajectories.py}{Data collection}\enspace /\enspace \stlink{audit_motion.py}{Independent checks}\enspace /\enspace \stlink{data/motion/summary.json}{Group results}. The measurements describe simulated hand tracking. Neither self-collision nor a successful grasp is part of the score.}
+
+\page{motionpairs}{31\enspace /\enspace Appendix B\quad ·\quad Paired results}{A better endpoint can hide a slower reach}{The other 128 targets change both hand positions and orientations. Compare the same goals side by side, then combine them with the 71 vertical reaches.}
+\fig{tracking-pairs}{Each point represents one of the 128 varied targets. The dashed diagonal marks equal values. In the left panel, 121 pairs have lower peak speed after the correction, one ties and six increase. In the right panel, 71 pairs have smaller tracking RMS and 57 have larger tracking RMS.}
+\sub{All 199 matched reaches}
+{\small\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+\textbf{Measurement}&\textbf{Original}&\textbf{Corrected}\\\midrule
+Torso requests above setting, 7,960 updates&2,035&0\\
+Reaches with at least one such request&180&0\\
+Median peak simulated torso speed&0.309 m/s&0.084 m/s\\
+Median two-second hand RMS&66.31 mm&68.81 mm\\
+Median hand error at the final instant&19.51 mm&14.78 mm\\
+Below 25 mm throughout the final 100 ms&115&132\\
+\bottomrule
+\end{tabularx}}
+\sm{Medians summarize the trials on each side. The difference between those two medians is generally different from the median of the 199 paired changes.}
+\begin{focus}
+\textbf{Try a counterexample.} Choose Varied pose 21 in the \stlink{tracking.html}{tracking viewer}. Peak speed rose from 0.030 to 0.084 m/s, while two-second hand RMS fell from 204 to 130 mm. Across all targets speed fell in 184 pairs, tied in nine and rose in six. An upper limit on a command does not force every resulting trajectory to slow down.
+\end{focus}
+\trail{Across all pairs, 117 combined a lower peak with higher two-second RMS. \stlink{MOTION.md}{Protocol and interpretation}\enspace /\enspace \stlink{data/motion/trials.json}{Per-trial values}\enspace /\enspace \stlink{data/README.md}{Data definitions}}

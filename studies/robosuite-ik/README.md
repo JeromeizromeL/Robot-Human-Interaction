@@ -2,7 +2,7 @@
 
 **Jerome Johny** · Robot control and physical AI · A reproducible study of [robosuite](https://github.com/ARISE-Initiative/robosuite)
 
-[**Read the illustrated report**](report/jerome-johny-robosuite-ik.pdf) · [**Watch the motion**](https://github.com/JeromeizromeL/Robot-Human-Interaction/raw/refs/heads/main/studies/robosuite-ik/figures/tiago-replay.mp4) · [**Download the interactive lesson**](https://github.com/JeromeizromeL/Robot-Human-Interaction/raw/refs/heads/main/studies/robosuite-ik/explorer.html)
+[**One-page brief**](report/jerome-johny-ik-brief.pdf) · [**Read the illustrated report**](report/jerome-johny-robosuite-ik.pdf) · [**Watch the motion**](https://github.com/JeromeizromeL/Robot-Human-Interaction/raw/refs/heads/main/studies/robosuite-ik/figures/tiago-replay.mp4) · [**Download the interactive lesson**](https://github.com/JeromeizromeL/Robot-Human-Interaction/raw/refs/heads/main/studies/robosuite-ik/explorer.html)
 
 A simulated TIAGo reaches for a target with both hands. Its torso is joint **3** in MuJoCo and entry **0** in the inverse kinematics controller. In the original code, entry **3** receives the torso speed limit. That entry belongs to the first joint of the right arm.
 
@@ -16,6 +16,7 @@ In a 20 cm upward reach, the whole-body solver requested **1.414 m/s** at the to
 
 - **For a quick explanation**, start with report pages 2–5. Page 24 gives a 90-second explanation. For a longer talk, use the [12 slides](report/jerome-johny-ik-talk.pdf) with [speaker notes](report/jerome-johny-ik-notes.pdf).
 - **For a demonstration**, save [explorer.html](explorer.html) with GitHub's **Download raw file** button and open the saved file locally in a browser. Change the hand target, replay the motion, remove an observation, and see when two different answers become possible. The lesson works offline.
+- **For a different goal**, save [the 199-target viewer](https://github.com/JeromeizromeL/Robot-Human-Interaction/raw/refs/heads/main/studies/robosuite-ik/tracking.html) locally. Choose a target, click either chart to set the time, and compare the 20 Hz dots with the 500 Hz trace.
 - **For code review**, run the [minimal reproducer](patches/reproduce_limit.py), inspect the [two-file patch](patches/robosuite-ik.patch) and compare the [test logs](VALIDATION.md).
 
 ## Run a small example
@@ -36,15 +37,24 @@ Run `python verify.py` with the standard library to recheck the saved evidence. 
 | Check | Original | Corrected |
 | --- | ---: | ---: |
 | Deliberate scene and order variations differing from reference | 3,504 / 3,600 | 0 / 3,600 |
-| TIAGo torso rate above the setting | 179 / 199 | 0 / 199 |
+| Initial TIAGo torso request above the setting | 179 / 199 | 0 / 199 |
 | Right-arm rate differing from the reference | 118 / 199 | 0 / 199 |
-| Peak simulated torso speed at 500 Hz in a two-second reach | 0.525 m/s | 0.084 m/s |
+| Over-limit torso requests across all 199 two-second reaches | 2,035 / 7,960 | 0 / 7,960 |
+| Peak simulated torso speed at 500 Hz in a 20 cm upward reach | 0.525 m/s | 0.084 m/s |
 
 These are designed tests, so they do not estimate the rate of failures in real use. The patch can increase one-step tracking error. The separate bounded solver and four-error check explore that trade-off. [Reproduce the study](REPRODUCE.md).
 
 ![Two-second hand tracking and torso motion measured in simulation for the original and corrected solver.](figures/rollout.png)
 
 *The corrected trajectory was slower to approach the target. The RMS distance of the hands from their goals first fell below 25 mm at 0.856 s, compared with 0.506 s originally. The curve shows why a single final error is insufficient.*
+
+Across 199 pairs, peak simulated torso speed fell in 184, tied in nine and rose in six. In 117 of the 199 pairs it fell while the two-second RMS hand error increased. [Inspect the six higher peaks](MOTION.md#inspect-the-six-higher-peaks) for cases where a lower command limit alone cannot predict motion.
+
+## A rate sample can miss the peak
+
+Across the corrected 20 cm reach, a controller log sampled at 20 Hz reports a peak of **0.07203 m/s**. Combining its signed velocities with the recorded positions proves that the missing simulation steps must have reached at least **0.07920 m/s**. The 500 Hz recording shows **0.08414 m/s**. The [derivation](PEAKS.md) gives sharp bounds under the stated discrete assumptions. Run `python inspect_peak.py` to reconstruct the example.
+
+The [full tracking experiment](MOTION.md) holds each of the 199 hand targets for two seconds per version. Its [interactive viewer](tracking.html) includes the two measurements in every trial, alongside the error at each hand pair and the last 100 ms test.
 
 ## Find a shared limit with missing or corrupted observations
 
@@ -66,6 +76,8 @@ Run `python inspect_log.py` for a damaged GR1 example. Use `python audit_command
 | [Limit identification](limit_probe.py) | Predict possible limiter locations from position outputs and choose diagnostic probes. |
 | [Known-size inference](membership.py) | Return the two best distinct explanations and the exact interval of error tolerances permitting unique identification. |
 | [Bounded inverse kinematics](bounded_ik.py) | Solve a local damped least-squares problem with position and velocity bounds. Report stationarity and an objective-gap bound. |
+| [Peak inference](peak_bounds.py) | Construct the smallest and largest possible hidden peak consistent with a discrete log and an optional velocity increment bound. |
+| [Trajectory audit](audit_motion.py) | Check all 398 trajectories, match controller samples and compare each pair of reaches. |
 | [Independent tests](tests/) | Check the estimators against exhaustive search and the bounded solver against SciPy and face enumeration. |
 
 ```sh
