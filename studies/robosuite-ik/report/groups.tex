@@ -1,0 +1,109 @@
+\page{groups}{16\enspace /\enspace Shared limits}{When three joints share one limit}{A humanoid can reduce several commands by the same factor. The diagnostic now has to find a group of joints from position outputs, even if some readings are missing or wrong.}
+\halfphoto{gr1-reset}{GR1 at reset}{The default order puts its three waist joints first. The original lookup is correct in this order.}\hfill
+\halfphoto{gr1-probe}{A diagnostic configuration}{Head and leg angles change. Cyan marks the grip sites and orange shows an example target.}
+\sub{One group, one scale factor}
+Suppose the extra limiter acts on a set $S$ of joints with rates $v_j$. With a common cap $c=0.2$ rad/s, all joints in $S$ receive the multiplier
+\[
+ \alpha=\frac{1}{\max\bigl(1,\max_{j\in S}|v_j|/c\bigr)}.
+\]
+Outside $S$, the rates stay unchanged. Within $S$, even a slow joint can move more slowly because its fastest partner sets the scale. Position integration and range clipping follow. \cites{4}
+\fig{coupled}{First query in the deliberately reordered GR1 example. The largest rate magnitude is $0.774$ rad/s. Multiplying head roll by $0.2/0.774$ reduces its magnitude from $0.250$ to $0.065$ rad/s. Independent clipping would predict $0.200$.}
+\trail{These are isolated solver calls at a fixed pose. No steps, contact checks or balance trials were performed on GR1. \srclink{robosuite/models/assets/robots/gr1/robot.xml}{Robot model}\enspace /\enspace \srclink{robosuite/controllers/config/robots/default_gr1.json}{GR1 configuration}\enspace /\enspace \stlink{group_example.py}{Recreate this case}}
+
+\page{bands}{17\enspace /\enspace Observation model}{Two intervals give a decision}{A group member can move in different ways. We only need to know how far it can move and what a nonmember would have done.}
+\sub{A slider you can draw on paper}
+Start at 10 cm. A member can move at most 2 cm per solve. The reference without this extra limit returns 16 cm. A clean member must return a position in $[8,12]$ cm. A nonmember must return 16 cm. The gap between these possibilities is 4 cm.
+\fig{bands}{The green band covers possible readings for a member. Blue covers a nonmember. With 1 cm error the bands are separate. At 2 cm error the reading 14 cm fits both.}
+\sub{What counts as one query?}
+Reset two software solvers to the same position. Give them the same hand target. One reference solver omits only the extra cap. The other returns the output to diagnose. A row contains next positions for all named axes in the same physical order. The reference can be reused for comparisons at that same state and target. \cites{10}
+\begin{focus}
+\caps{Membership assumptions}\par
+On row $i$ and axis $j$, a nonmember returns $y^0_{ij}$, the exact reference. A member returns a point in $K_{ij}=[q_{ij}-a_j,q_{ij}+a_j]$ with $a_j=h c_j$. Joint travel $L_j$ puts readings in comparable units. The unknown group stays fixed across probes.
+\end{focus}
+For any good observation, its absolute error is at most $\varepsilon L_j$. Up to $e$ rows may go missing at known indices. Up to $b$ other rows can be wrong by any amount. This is a worst-case model. It needs no probability distribution.
+\sub{Where the argument stops}
+A controller that redistributes effort to nonmembers could change the very reference we rely on. Executed positions include dynamics and tracking errors. The result applies to returned commands in this controlled comparison.
+\trail{Each axis is a scalar at a feasible start. Axis names, step limits and travel are known. Never remove a safety mechanism on a physical robot. \stlink{GROUPS.md}{Model and derivation}}
+
+\page{robust}{18\enspace /\enspace Identifiability}{How many good answers are enough?}{Measure how far each reference lies outside the movement interval. Then count how often each joint is visible. This avoids comparing billions of candidate groups.}
+The family of possible groups includes no extra limit and each single joint clipped to its own permitted interval. It also allows shared scaling such as the GR1 example. Define
+\[
+ d_{ij}=\frac{\max(0,|y^0_{ij}-q_{ij}|-a_j)}{L_j},\qquad r=2b+e+1.
+\]
+Sort each column of $d$ from largest to smallest and call its $r$-th entry $d_{(r)j}$. Use zero if there are too few rows. The smallest of these entries is the margin $\Delta_r$.
+\begin{focus}
+\caps{Result with exact calibration}\par
+Every group is identifiable for every permitted set of errors and erasures exactly when
+\[
+  2\varepsilon < \Delta_r=\min_j d_{(r)j}.
+\]
+For one arbitrary wrong response and one known erasure, $r=4$. Each joint must be visible in at least four rows at the chosen error tolerance.
+\end{focus}
+\sub{Why the condition suffices}
+Whenever $d_{ij}>2\varepsilon$, the observation bands on page 18 are disjoint. Each axis has at least $2b+e+1$ such rows. Removing $e$ missing rows and $b$ faulty rows leaves at least $b+1$ clean rows. They refute the wrong membership. At most $b$ rows can refute the true membership. Counting contradictions for both choices therefore recovers every axis.
+\sub{Why the boundary is sharp}
+Choose an axis attaining the minimum. Compare no cap with clipping just that axis. All other columns are identical. If $2\varepsilon\ge\Delta_r$, only $2b+e$ rows at most have disjoint bands. Erase up to $e$ of them. Split the remainder into two sets of size at most $b$. Return one prediction on the first set and the other prediction on the second. On all rows with overlapping bands return the midpoint. Either explanation now fits.
+
+This adapts the minimum-distance argument from coding theory. If only triples were allowed, the empty and singleton witnesses could be excluded. The condition would still suffice, but a weaker one might work. \cites{16}
+\trail{If calibration has known normalized error $\eta$, a sufficient test uses measured $d_{ij}>2\varepsilon+\eta$. The sharp claim above assumes exact calibration. \stlink{group_probe.py}{Decoder}\enspace /\enspace \stlink{tests/test_group_probe.py}{Exhaustive checks}}
+
+\page{packing}{19\enspace /\enspace Experiment design}{Five library targets or four new ones}{Different probes can cover one another's blind spots. For one loss and one corrupt row, each TIAGo joint needs four informative readings at the target margin.}
+\fig{coverage}{Each column is a physical joint. H denotes head, R and L denote arm axes. The upper block comes from the 398 existing candidates. Rows use zero-based numbering. The lower block comes from solving for new hand targets at the turned-head start.}
+\sub{Why the library needs at least five distinct targets}
+At the best margin, only rows 299 and 379 cover all 15 joints. Using four rows would require full coverage on each row. With five, a joint may be missed once. The three crosses in the top block occur in different columns. Thus five rows suffice, and four cannot suffice within this distinct-row library. Repeating a fully covering target four times is possible if repetitions are allowed.
+\sub{An exact shortcut for one extra probe}
+For a threshold $t$, give each row the set of axes where $d_{ij}<t$. A collection of $r+1$ rows gives $r$-fold coverage if and only if those missed sets are pairwise disjoint. Otherwise some axis is missed twice. The search tests thresholds from the recorded scores, retaining the largest feasible one.
+
+The decoder is linear in the number of recorded coordinates. Finding a disjoint collection can still take exponential time. Tests compare this search with direct subset enumeration on 192 small problems.
+\trail{To construct the lower block we changed the targets available to the search. Both blocks have the same maximum margin. \stlink{data/after/probes.csv}{Original library}\enspace /\enspace \stlink{data/groups/before/tiago.json}{Four new queries}}
+
+\page{synthesis}{20\enspace /\enspace Target synthesis}{A bound and a way to reach it}{The joints that cannot move either hand set an upper bound. A linear program then searches for hand targets that make the remaining joints at least as informative.}
+\sub{1\enspace Find the bottleneck}
+For a stacked world hand twist $w$ and projected posture rate $p$ from page 6, write
+\[
+ v=Mw+p,\qquad M=J^\mathsf T(JJ^\mathsf T+\lambda^2 I)^{-1}.
+\]
+Let $F$ contain joints with zero hand Jacobian columns. In these models, the corresponding head or leg joints have unit posture gain and rest at zero. Thus $v_j=-q_j$ on $F$. Global rescaling and clipping can only decrease their motion. At this fixed start,
+\[
+ \Delta_r \le C=\min_{j\in F}\frac{h\max(0,|q_j|-c)}{L_j}.
+\]
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+\textbf{Limiting axis}&\textbf{Start magnitude}&\textbf{Travel}&\textbf{Ceiling}\\\midrule
+TIAGo head yaw&0.50 rad&2.6180 rad&1.1459\%\\
+GR1 head roll or pitch&0.25 rad&0.5236 rad&0.9549\%\\\bottomrule
+\end{tabularx}
+\sub{2\enspace Ask the other joints to reach that signal}
+For each remaining axis choose a direction $\sigma_j\in\{-1,1\}$ from a trial twist. Require position room for a step at the lower rate below. Minimize a dimensionless size $z$ subject to
+\[
+\begin{aligned}
+ 0\le z\le 1,\quad |w_i|&\le z\rho_i,\\
+ c+C L_j/h+0.001 &\le \sigma_j(Mw+p)_j\le 3.9 .
+\end{aligned}
+\]
+Here $h=0.1$ s and $c=0.2$ in each axis's rate unit. The small slack protects the threshold. The upper bound avoids global scaling at 4. The component budgets $\rho$ are 1.9 m/s and 4.75 rad/s. Seed 8757 sets the trial signs. HiGHS solves each linear program. \cites{17}
+\sub{3\enspace Verify with the actual solver}
+Translate each hand by $h w_{\rm lin}/0.95$ and pre-multiply its rotation by the rotation from vector $h w_{\rm ang}/0.95$. Convert to the controller frame. Evaluate all references in robosuite. Four distinct targets per model attain $C$ within $10^{-11}$ in this replay.
+\trail{The bound certifies the margin at these fixed starts to numerical precision. The sign search provides witnesses. It cannot certify global minimum motion or feasibility on a physical robot. \stlink{lab/group_capture.py}{Design and replay code}}
+
+\page{results}{21\enspace /\enspace Group validation}{What the diagnostic recovered}{One order per possible placement gives 15 TIAGo cases and $\binom{32}{3}=4{,}960$ GR1 cases. The decoder reads the returned positions after undoing the reordering.}
+\sub{How the experiment works}
+On GR1 put each chosen set of three joints into slots 0, 1 and 2. Fill the other slots in order. On TIAGo put each candidate joint in slot 3. Move the posture gains and rest values with the names. Repeat all four queries in the original and corrected solver.
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+\textbf{Controller}&\textbf{Wrong group}&\textbf{Clean IDs}&\textbf{Stress IDs}\\\midrule
+TIAGo original&14/15&15/15&180/180\\
+\rowcolor{aqua}TIAGo corrected&0/15&15/15&180/180\\
+GR1 original&4,959/4,960&4,960/4,960&59,520/59,520\\
+\rowcolor{aqua}GR1 corrected&0/4,960&4,960/4,960&59,520/59,520\\\bottomrule
+\end{tabularx}
+\sm{Wrong group counts controller mismatches. Clean and stress IDs count correct diagnoses of the actual membership, including a misplaced limit. GR1's normal order is one of the passing original cases.}
+\sub{Where the larger number comes from}
+Choose any one of the four rows to remove and any one of the remaining three to overwrite with its reference. Perturb the other two by 99\% of the strict radius, alternating signs across columns. Allow 99.5\% of that radius in the decoder. That gives 12 stress decisions per placement. The 119,400 stress decisions reuse the same 39,800 measured responses. The damage is synthetic.
+\begin{focus}
+\caps{Try a recorded example}\par
+Run \ttcode{python group_example.py}. For the original order chosen in that example, the selected joints are waist pitch, head roll and right shoulder pitch. With the fix, the same query set finds waist yaw, pitch and roll. Both times the diagnostic flags the overwritten row.
+\end{focus}
+\sub{Independent checks and limitations}
+A separate calculation from the saved rates reproduces the scaled position outputs within $3.0\times10^{-15}$ of travel. On 4,956 original GR1 placements, independent clipping would give a different prediction. Small exhaustive tests also compare the margin to every pair of groups through five axes. These designed checks cannot estimate a failure rate in deployed systems.
+\trail{\stlink{GROUPS.md}{Full derivation and assumptions}\enspace /\enspace \stlink{data/groups/summary.json}{Group results}\enspace /\enspace \stlink{audit_groups.py}{Audit the saved outputs}\enspace /\enspace \stlink{tests/test_group_probe.py}{Boundary cases}}

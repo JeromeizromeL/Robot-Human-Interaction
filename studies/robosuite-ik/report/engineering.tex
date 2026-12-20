@@ -1,0 +1,180 @@
+\page{overview}{01\enspace /\enspace The finding}{How the torso limit reached the arm}{A robot learning system can predict a sensible hand target and still send a surprising command. Here, a single index connects a torso limit to a shoulder joint.}
+\begin{focus}
+\caps{The one-minute explanation}\par
+The simulator numbers every joint in the scene, including three mobile-base joints. The controller solves for only 15 selected joints, beginning with the torso. The torso's simulator ID is 3, but its command is at position 0. Applying the limit to position 3 slows the right arm and leaves the torso without its intended extra cap.\par
+The correction follows each joint by name into the right array. A separate test then asks a harder question. Can we tell which joint received the limit just by looking at position commands? A carefully chosen pair of simulator queries distinguishes every candidate in this model.
+\end{focus}
+\sub{What the evidence supports}
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+\textbf{Measured quantity}&\textbf{Original}&\textbf{Corrected}\\\midrule
+Torso rate above the setting, 199 goals&179&\textcolor{sea}{\textbf{0}}\\
+Right-arm rate differs from reference&118&\textcolor{sea}{\textbf{0}}\\
+Mismatch in 3,600 constructed cases&3,504&\textcolor{sea}{\textbf{0}}\\
+Peak simulated torso speed at 500 Hz&0.525 m/s&0.084 m/s\\
+\bottomrule
+\end{tabularx}
+\sm{These tests deliberately expose indexing faults. Their frequencies describe the test set. The last row is sampled simulated motion. The first three rows describe controller calculations.}
+\sub{Choose a reading path}
+\guide{03--05}{scene}{See the motion request and solve the two-slider example by hand.}
+\guide{06--09}{invariance}{Check the mathematical reference, scene tests and motion traces.}
+\guide{10--13}{inverse}{Identify a misplaced limit and prove when the diagnosis is unique.}
+\guide{14--16}{box}{Explore alternative commands and their tracking trade-offs.}
+\guide{17--22}{groups}{Find shared limits even with one missing and one wrong response.}
+\guide{23--26}{replay}{Reproduce the evidence, prepare a talk and trace the sources.}
+\guide{27--30}{logcase}{Find a group of known size from logged position commands alone.}
+\trail{The \stlink{patches/robosuite-ik.patch}{proposed robosuite patch} stands on its own. The diagnostic and bounded solver are independent experiments. Only the two-file patch changes robosuite.}
+
+\page{scene}{02\enspace /\enspace The experiment}{What does a 20 cm reach mean?}{The task is to lift both gripper frames vertically while keeping their orientations. The small red cube belongs to the simulated environment. The test never asks the robot to grasp it.}
+\halfphoto{tiago-reset}{A\enspace At reset}{The cyan grip sites start about 0.966 m above the model's world origin.}\hfill
+\halfphoto{tiago-target}{B\enspace An exact kinematic witness}{Raising only the torso from 0.100 m to 0.300 m puts both hands at the orange goals.}
+\sub{Why use this command?}
+The torso slides vertically. Raising it by 0.20 m moves both hands by exactly the requested displacement without turning them. The final height is inside the model's 0 to 0.35 m torso range. This gives an independent check that the target exists in the kinematic model. It says nothing about how fast a physical robot could reach it.
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,box/.style={rounded corners=1.7mm,minimum height=1.36cm,align=center,text width=3.24cm,font=\small},arr/.style={-{Stealth[length=2mm]},line width=1.05pt,draw=sea}]
+\node[box,fill=mist] (a) at (0,0) {\textbf{Hand targets}\\2 poses};
+\node[box,fill=aqua] (b) at (4.16,0) {\textbf{IK solver}\\15 joint rates};
+\node[box,fill=mist] (c) at (8.32,0) {\textbf{Integration}\\15 positions};
+\node[box,fill=mist] (d) at (12.48,0) {\textbf{Simulation}\\torques, motion};
+\draw[arr] (a)--(b);\draw[arr] (b)--(c);\draw[arr] (c)--(d);
+\end{tikzpicture}
+\end{center}
+\sm{Inverse kinematics (IK) maps the desired hand poses to joint motion. A lower-level controller then acts on the requested positions. The green block is where the misrouted rate limit occurs.}
+\sub{How to set it up}
+Use robosuite's \ttcode{Lift} environment, \ttcode{Tiago}, seed 42, no initialization noise and the explicit \srclink{robosuite/controllers/config/robots/default_tiago_whole_body_ik.json}{whole-body IK configuration}. Each hand gets an absolute world position and a rotation vector. The standard \srclink{robosuite/controllers/config/robots/default_tiago.json}{basic TIAGo configuration} uses a different control path. \cites{1--4}
+\begin{focus}
+\textbf{Two clocks matter.} The solver integrates a position request over 0.10 s. The environment asks for another command every 0.05 s. A target increment divided by the first interval is an internal rate. The simulator integrates the robot's motion separately.
+\end{focus}
+\trail{All robot images are MuJoCo renders of the supplied robosuite model. \stlink{lab/render.py}{Rendering script}\enspace /\enspace \stlink{data/after/model.json}{Exact configuration and poses}}
+
+\page{indices}{03\enspace /\enspace Root cause}{One joint has four addresses}{A joint's name is stable. Its numeric address depends on the array being read. Counting from zero, position 3 can mean a torso in one array and an arm in another.}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,cell/.style={minimum width=2.41cm,minimum height=.90cm,rounded corners=1.5mm,font=\small\bfseries},note/.style={font=\footnotesize,text=muted},good/.style={-{Stealth[length=2.6mm]},draw=sea,line width=1.4pt},bad/.style={-{Stealth[length=2.6mm]},draw=orange,dashed,line width=1.35pt}]
+\node[anchor=west,font=\bfseries\small] at (-1.2,2.35){MuJoCo joint IDs\enspace\textcolor{muted}{/}\enspace full scene};
+\foreach \x/\n/\name in {0/0/Base x,2.68/1/Base y,5.36/2/Base yaw,10.72/4/Head 1,13.4/5/Head 2}{
+\node[cell,fill=mist] at (\x,1.24){\name};\node[note] at (\x,1.94){\n};}
+\node[cell,fill=aqua,text=sea](torso) at (8.04,1.24){Torso};
+\node[note,text=sea] at (8.04,1.94){3};
+\node[cell,fill=aqua,text=sea](ok) at (0,-.94){Torso};
+\node[cell,fill=peach,text=orange](wrong) at (8.04,-.94){R arm 1};
+\foreach \x/\n/\name in {2.68/1/Head 1,5.36/2/Head 2,10.72/4/R arm 2,13.4/5/R arm 3}{\node[cell,fill=mist] at (\x,-.94){\name};}
+\foreach \x/\n in {0/0,2.68/1,5.36/2,8.04/3,10.72/4,13.4/5}{\node[note] at (\x,-1.64){\n};}
+\draw[good](torso.south) -- ++(0,-.31) -| (ok.north);
+\node[font=\small\bfseries,text=sea] at (3.5,.05){Match the joint name};
+\draw[bad](torso.south) -- (wrong.north);
+\node[font=\small\bfseries,anchor=west,text=orange] at (8.18,.14){Reusing ID 3};
+\node[anchor=west,font=\bfseries\small] at (-1.2,-2.11){Solver slots\enspace\textcolor{muted}{/}\enspace first six of 15 controlled joints};
+\end{tikzpicture}
+\end{center}
+\sm{The displayed controller order starts with torso, head and the right arm. The three mobile-base joints are outside this particular IK vector. The dashed path is the original indexing error.}
+\sub{The lookup rule}
+\begin{tabularx}{\linewidth}{@{}p{.29\linewidth}Y@{}}
+\toprule
+\textbf{What is being indexed?}&\textbf{Address for configured joint name $s_i$}\\\midrule
+Joint type or range&Joint ID $j_i = \text{model.joint}(s_i).\text{id}$\\
+Position state, \ttcode{qpos}&Position offset \ttcode{jnt_qposadr} for $j_i$\\
+Jacobian column&Velocity offset \ttcode{jnt_dofadr} for $j_i$\\
+IK rate, \ttcode{dq}&Local slot $i$ in the ordered list of controlled names\\
+\bottomrule
+\end{tabularx}
+\sub{Why changing the scene matters}
+A preceding free joint uses seven position coordinates and six velocity coordinates. A ball joint uses four and three. A hinge or slide uses one of each. For a slide immediately after one free joint, the joint ID is 1, its position offset is 7 and its Jacobian column is 6. If it is the only controlled joint, its solver slot is 0. \cites{5,6}
+\begin{focus}
+The fix computes these mappings once. It also copies uncontrolled positions for the forward-kinematics check. The scalar solver rejects a selected free or ball joint explicitly. Free and ball joints elsewhere in the scene remain supported.
+\end{focus}
+\trail{\srclink{robosuite/utils/ik_utils.py}{Original solver, lines 53, 178--185 and 313--346}\enspace /\enspace \stlink{patches/README.md}{Patch scope and review instructions}}
+
+\page{hand}{04\enspace /\enspace Worked example}{Solve the bug with two sliders}{Take a torso that moves along the vertical axis and an arm that slides horizontally. A third, uncontrolled base joint precedes them. It shifts both model IDs by one.}
+\sub{1\enspace Translate hand error into joint rates}
+The Jacobian $J$ maps joint rates to instantaneous hand motion. Its two columns are perpendicular unit vectors in this model. Thus $J^\mathsf{T}J=I$. Let the requested hand displacement be 0.075 m up and 0.100 m forward. With gain 1, integration interval $h=0.1$ s and damping $\lambda=0.5$, damped least squares gives \cites{7}
+\[
+ u=(J^\mathsf{T}J+\lambda^2I)^{-1}J^\mathsf{T}\frac{\Delta p}{h}
+ =\frac{1}{0.1(1+0.5^2)}
+ \begin{bmatrix}0.075\\0.100\end{bmatrix}
+ =\begin{bmatrix}0.6\\0.8\end{bmatrix}\ \text{m/s}.
+\]
+The torso is first in the solver. Its model ID is 1 because the base joint came first. The global cap of 4 leaves both rates unchanged.
+\sub{2\enspace Apply the extra 0.2 m/s torso limit}
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+\textbf{Rate vector}&\textbf{Torso, slot 0}&\textbf{Arm, slot 1}\\\midrule
+Before the special cap&0.6&0.8\\
+\rowcolor{peach}Original, using ID 1&\textbf{0.6}&\textbf{0.2}\\
+\rowcolor{aqua}Corrected, using slot 0&\textbf{0.2}&\textbf{0.8}\\\bottomrule
+\end{tabularx}
+\sub{3\enspace Look only at the returned positions}
+From an all-zero start, after integration the original solver requests 6 cm up and 2 cm forward. The corrected solver requests 2 cm up and 8 cm forward. The minimal reproduction asserts those two rates. If only the torso is controlled, the old lookup tries element 1 in a vector of length one and raises an index error.
+\begin{focus}
+\caps{Try it mentally}\par
+Change the controller order to arm, torso. The torso now occupies slot 1. The old code appears to work because slot 1 happens to equal ID 1. A test using only that order misses the fault.
+\end{focus}
+\sm{The NumPy example starts at 10 and 20 cm to illustrate the same displacements with nonzero offsets. The regression suite also tests a separate, tighter joint range and an uncontrolled offset.}
+\trail{\stlink{example.py}{Run the short example}\enspace /\enspace \stlink{patches/robosuite-ik.patch}{Read the seven MJCF regression cases}}
+
+\page{invariance}{05\enspace /\enspace A testable invariant}{Renaming slots cannot move a hand}{If we rearrange the list of controlled joints and rearrange the gains the same way, the resulting command for each named joint should stay the same. This is a metamorphic test. \cites{8}}
+\sub{The controller's policy}
+Let $b$ be the stacked requested linear and angular velocities of the two hands. Let $q$ contain the selected positions, $g$ be the elementwise posture gains, and $q_0$ the desired rest posture. The solver's unconstrained command is
+\[
+ u=J^\mathsf{T}(JJ^\mathsf{T}+\lambda^2 I)^{-1} b
+   +\underbrace{(I-J^\dagger J)\,[g\odot(q_0-q)]}_{\text{posture motion in the null space}}.
+\]
+The dagger denotes the Moore--Penrose pseudoinverse. The second term has zero instantaneous hand velocity under $J$. It can still move the torso, and a finite step can change a hand's pose. The implementation uses the damped solve for tracking and the undamped projector for posture. \cites{4,7}
+
+First scale the full vector down uniformly if its largest absolute value exceeds 4. Then apply a common scaling to the torso subset $S$ if its maximum exceeds 0.2. Integrate by $h$ and clip the resulting target to the selected joint ranges. The order and scaling policy remain unchanged by the patch.
+\sub{Proof for a change of joint order}
+For a permutation matrix $P$, the reordered state is $Pq$ and the reordered Jacobian is $J'=JP^\mathsf{T}$. The identity $P^\mathsf{T}P=I$ gives
+\[
+ J'J'^\mathsf{T}=JJ^\mathsf{T},\qquad
+ (JP^\mathsf{T})^\dagger=PJ^\dagger .
+\]
+The first term becomes $P$ times the old tracking term. The projector becomes $P(I-J^\dagger J)P^\mathsf{T}$. With the gains and posture reordered, the whole command becomes $Pu$. Absolute maxima are unchanged by reordering. This remains true for the torso subset only when its slots move with the names. Position integration and range clipping also commute with $P$ when the corresponding bounds move with it.
+\begin{focus}
+\textbf{Practical consequence.} Restore both solutions to the original name order and compare them. A discrepancy larger than numerical error can reveal a wiring error even if both simulations run without exceptions.
+\end{focus}
+\trail{This argument assumes the same physical state, target, damping and selected joints. If the task or controlled set changes, the expected command can legitimately change.}
+
+\page{reference}{06\enspace /\enspace Independent checks}{Move each joint by name}{A second matrix calculation using the same mistaken columns would repeat the defect. The reference instead measures how a hand moves when one named joint changes slightly.}
+For a displacement of $\delta=10^{-6}$ in that joint's native units, evaluate the hand positions $p_\pm$ and world rotations $R_\pm$ at $q\pm\delta e_i$. Approximate one column of the hand Jacobian with
+\[
+ J_i^{\rm fd}=\frac{1}{2\delta}
+ \begin{bmatrix}
+ p_+-p_-\\
+ \operatorname{rotvec}(R_+R_-^\mathsf{T})
+ \end{bmatrix}.
+\]
+The rotation product gives a difference in world coordinates. Stacking the two site contributions gives 12 rows for TIAGo. The reference solves a rectangular least-squares system and constructs the null space with an SVD cutoff of $10^{-8}$ relative to the largest singular value. It reuses the measured $b$ to isolate indexing from pose conversion. \cites{5,6,9}
+\fig{layouts}{Five six-joint scenes, each with all $6!=720$ controller orders. A mismatch means that at least one Jacobian, rate or position entry differs from the reference by more than $10^{-6}$ in its own units.}
+\sub{Why 96 original cases pass}
+The two scalar layouts keep joint IDs aligned with state and Jacobian addresses. Of 720 orders, exactly $2!\,4!=48$ put the two torso names into the same pair of slots the original limiter uses. The torso joints can exchange places because the limiter scales the group together. Across the two layouts, $48+48=96$ orders agree. In the other three layouts, the position and velocity offsets also differ.
+\sm{The largest corrected rate discrepancy across all cases was $1.13\times10^{-9}$. The fixed goal and posture in each layout deliberately test representation changes. These are correlated cases.}
+\trail{\stlink{lab/stress.py}{MJCF scenes and permutations}\enspace /\enspace \stlink{lab/reference.py}{Finite differences and independent solve}\enspace /\enspace \stlink{data/after/layouts.csv}{All results}}
+
+\page{sweep}{07\enspace /\enspace Model validation}{The torso and arm reveal two errors}{One plot reveals a missing limit. The other reveals a limit applied in the wrong place. Both come from the same scalar indexing error.}
+\fig{rate-limits}{A. Both grippers move from $-100$ to $+250$ mm relative to reset in 5 mm steps. The highlighted target is $+200$ mm. B. For 128 kinematically generated poses, the diagonal means exact agreement. The original arm rate plateaus at the numeric torso limit.}
+\sub{How the targets were chosen}
+A torso slide can reach each of the 71 vertical goals. For 128 more goals, sample feasible arm angles within 0.35 rad of reset and a torso height in range. Hold the head fixed. Forward kinematics gives the two hand poses. Use seed 47521 and solve from reset.
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+\textbf{Original code}&\textbf{Cases}&\textbf{Torso over cap}&\textbf{Arm discrepancy}\\\midrule
+Vertical reach&71&63&0\\
+Bimanual poses&128&116&118\\
+\rowcolor{mist}Total&199&179&118\\
+\rowcolor{aqua}Corrected totals&199&0&0\\\bottomrule
+\end{tabularx}
+\sm{A torso violation exceeds 0.2 m/s by more than $10^{-10}$. A right-arm discrepancy exceeds $10^{-6}$ rad/s at the first right-arm joint. The two counts overlap.}
+\begin{focus}
+\textbf{Why the arm can look fine.} All 71 vertical goals kept the first right-arm rate below 0.2 rad/s in magnitude. Diverse arm poses reveal the misplaced cap.
+\par
+\textbf{A zero lift still moves the torso.} At reset, posture control alone requests $-0.441$ m/s for unchanged hand targets. The fix limits it to $-0.200$ m/s.
+\end{focus}
+\trail{\stlink{data/before/goals.csv}{Original commands}\enspace /\enspace \stlink{data/after/goals.csv}{Corrected commands}\enspace /\enspace \stlink{lab/tiago.py}{Target generation and evaluation}}
+
+\page{motion}{08\enspace /\enspace Closed-loop simulation}{A command and a motion are different}{A position target passes through a joint controller and the simulated dynamics. Reading a solver variable alone cannot establish the actual motion.}
+\halfphoto{tiago-original}{A\enspace Original requested pose}{The one-step torso position is 0.2414 m. The grip sites nearly coincide with the targets.}\hfill
+\halfphoto{tiago-patched}{B\enspace Corrected requested pose}{The one-step torso position is 0.1200 m. More work remains for later controller updates.}
+\sm{Both images place the model at the requested joint positions to inspect forward kinematics. The plots below show a separate dynamic simulation.}
+\fig{rollout}{The 20 cm goal is held for two seconds. The traces include the initial pose and all 1,000 integration steps at 500 Hz. RMS hand error is the square root of the mean of the two squared Euclidean distances.}
+\sub{Read the first and last samples}
+At 0.05 s the original torso had reached 0.1166 m and the corrected torso 0.1037 m. At 2.00 s the original hand error was 17.41 mm and the corrected error 16.28 mm. The original issued six torso commands over the cap in this rollout. The correction issued zero.
+\sm{At 20 Hz the highest speeds were 0.525 and 0.072 m/s. Sampling all 500 Hz steps reveals the corrected peak of \textbf{0.084 m/s at 0.710 s}. The first error below 25 mm came at 0.506 and 0.856 s, respectively. This simulation gives no hardware safety guarantee.}
+\trail{\stlink{data/before/physics.csv}{Original motion}\enspace /\enspace \stlink{data/after/physics.csv}{Corrected motion} \enspace /\enspace \stlink{lab/physics.py}{Sampler}\enspace /\enspace \stlink{data/mujoco-3.9.0/summary.json}{Second engine version}}

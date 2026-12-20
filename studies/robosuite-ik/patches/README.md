@@ -28,3 +28,7 @@ To retain the original patch author's metadata in a new commit, use `git am ../.
 The solver consumes a scalar position and velocity for each controlled hinge or slide. Free and ball joints elsewhere in the scene are supported. Selecting a free or ball joint as a scalar command now reports an explicit input error. The default TIAGo configuration uses a different controller. To exercise the reported case, explicitly select `default_tiago_whole_body_ik.json`.
 
 The patch was prepared for Jerome Johny with OpenAI Codex assistance. Upstream code is subject to the [robosuite license and notices](LICENSE-robosuite.txt).
+
+## Reproduce the failure before applying the patch
+
+With the original checkout installed, run `python patches/reproduce_limit.py` from the study directory. It prints the rates and requested positions, then deliberately fails its assertion on the original solver. After applying the patch, rerun it in a fresh process. It should print `[0.2 0.8] [0.02 0.08]` and finish successfully. The [validation record](../VALIDATION.md) covers the full local upstream suite and the seven new tests.

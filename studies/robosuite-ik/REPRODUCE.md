@@ -88,3 +88,39 @@ python audit_groups.py --data runs/with-groups --groups runs/with-groups/groups
 Run `python -m lab.group_view --out runs/gr1-views` in the simulator environment for two GR1 images. The figures show a static model, with the first probe's hand goals in orange and grip sites in cyan. To use a new design, pass `--design runs/with-groups/groups/before/gr1.json`.
 
 The [derivation](GROUPS.md) and [data dictionary](data/README.md) specify the symbol definitions and assumptions. None of these experiments require access to a physical robot.
+
+## 8. Identify a group without a reference solver
+
+Work through the [assumptions and exact boundaries](NO_REFERENCE.md) first. These commands need only NumPy. The first two read small self-contained JSON examples. The third tests the two TIAGo logs including the explicit ambiguity at 91 bad rows. The last recomputes 9,950 clean and 119,400 perturbed decisions from the grouped records. Allow several minutes.
+
+```sh
+python inspect_log.py
+python inspect_log.py data/membership/after-case-524.json
+python audit_commands.py
+python audit_membership.py
+```
+
+The 398-command collection is separate from the paired experiments. With the software and pinned source from step 3, the following command rebuilds both traces using the configured limits throughout. Use a new output path. The flag `--logs-only` excludes `--groups`. The audit reads the calibrated robot metadata already supplied in `data/before/model.json` and `data/after/model.json`.
+
+```sh
+python reproduce.py --repo runs/source --out runs/capped --logs-only
+python audit_commands.py --commands runs/capped
+```
+
+To use freshly rebuilt group data from step 7 for the second audit, run `python audit_membership.py --groups runs/with-groups/groups`. To generate a new copy of the two examples and summary, add `--out runs/decisions --write-summary`. Keep these separate from the checked-in measurements.
+
+## 9. Rebuild the illustrations and offline lesson
+
+The following plotting commands regenerate PNG and PDF figures in `figures/` using the committed tables. Run in a disposable copy to preserve the supplied images. Use the step 3 environment and Open Sans fonts. The renderer places stills in a fresh directory. Step 6 provides the additional views needed to make the interactive HTML, including the two peak frames.
+
+```sh
+python -m lab.figures
+python -m lab.group_figures
+python -m lab.log_figures
+python -m lab.render --out runs/stills
+python -m lab.explorer --frames runs/film --out runs/explorer.html
+```
+
+Open `runs/explorer.html` locally in a current browser with JavaScript enabled. All simulation data and pictures are embedded in the file. No web server is required. The included [browser consistency check](lab/check_lesson.cjs) reads the lesson distributed at the root of the study directory. Run `node lab/check_lesson.cjs` with a current Node.js installation. It checks the GR1 classifications, the ambiguous cases and both TIAGo limit identifications across the corruption budgets.
+
+See the [typesetting instructions](report/README.md) for the report, slide deck and speaking notes. [Validation results](VALIDATION.md) separate the checks of upstream code from checks of this study.

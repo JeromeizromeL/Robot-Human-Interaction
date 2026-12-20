@@ -1,0 +1,32 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.22, pytest-8.4.2, pluggy-1.7.0
+rootdir: .
+configfile: pyproject.toml
+plugins: platformdirs-4.12.4
+collected 329 items
+
+tests/test_controllers/test_composite_controllers.py ..s........s....... [  5%]
+.s........s........s........s......                                      [ 16%]
+tests/test_controllers/test_ik_utils.py .......                          [ 18%]
+tests/test_controllers/test_linear_interpolator.py .                     [ 18%]
+tests/test_controllers/test_variable_impedance.py .                      [ 19%]
+tests/test_environments/test_action_playback.py .                        [ 19%]
+tests/test_environments/test_all_environments.py .                       [ 19%]
+tests/test_environments/test_camera_transforms.py .                      [ 20%]
+tests/test_environments/test_env_determinism.py .                        [ 20%]
+tests/test_grippers/test_all_grippers.py .                               [ 20%]
+tests/test_grippers/test_jaco_threefinger.py .                           [ 20%]
+tests/test_grippers/test_panda_gripper.py .                              [ 21%]
+tests/test_grippers/test_rethink_gripper.py .                            [ 21%]
+tests/test_grippers/test_robotiq_140.py .                                [ 21%]
+tests/test_grippers/test_robotiq_85.py .                                 [ 22%]
+tests/test_grippers/test_robotiq_threefinger.py .                        [ 22%]
+tests/test_renderers/test_all_renderers.py sss.                          [ 23%]
+tests/test_robots/test_all_robots.py .                                   [ 24%]
+tests/test_robots/test_composite_robots.py .......sss.......sss.......ss [ 32%]
+s.......sssssssssssssssssssssssssssssssssssssssssss..................... [ 54%]
+........................................................................ [ 76%]
+........................................................................ [ 98%]
+.....                                                                    [100%]
+
+================ 268 passed, 61 skipped in 12441.42s (3:27:21) =================

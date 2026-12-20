@@ -1,0 +1,231 @@
+% Widescreen talk. Run XeLaTeX twice. Presenter notes live in speaker-notes.tex.
+\RequirePackage{fix-cm}
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage{fontspec,graphicx,tikz,amsmath}
+\usetikzlibrary{arrows.meta,calc}
+\setsansfont{Open Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=.86]
+\newfontfamily\display{DejaVu Sans}[LetterSpace=-2]
+\newfontfamily\smallcap{Open Sans}[LetterSpace=6]
+\graphicspath{{../figures/}}
+\definecolor{ink}{HTML}{102F43}
+\definecolor{muted}{HTML}{415F6D}
+\definecolor{sea}{HTML}{006C64}
+\definecolor{rust}{HTML}{B63C1F}
+\definecolor{gold}{HTML}{FFC166}
+\definecolor{paper}{HTML}{F1F6F7}
+\definecolor{pale}{HTML}{DEF4EE}
+\definecolor{mist}{HTML}{D7E3E8}
+\definecolor{soft}{HTML}{BED6DC}
+\definecolor{clay}{HTML}{FDE9DF}
+\definecolor{shade}{HTML}{194456}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamerfont{normal text}{size=\normalsize}
+\usefonttheme{professionalfonts}
+\newcommand{\study}{https://github.com/JeromeizromeL/Robot-Human-Interaction/tree/main/studies/robosuite-ik}
+\newcommand{\reporturl}{https://github.com/JeromeizromeL/Robot-Human-Interaction/blob/main/studies/robosuite-ik/report/jerome-johny-robosuite-ik.pdf}
+\newcommand{\upstream}{https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/utils/ik_utils.py}
+\newcommand{\studyfile}[2]{\href{https://github.com/JeromeizromeL/Robot-Human-Interaction/blob/main/studies/robosuite-ik/#1}{#2}}
+\title{Which joint did the robot limit?}
+\author{Jerome Johny, with OpenAI Codex assistance}
+\date{20 December 2026}
+\hypersetup{pdfsubject={A whole-body inverse kinematics study in robosuite},pdfkeywords={TIAGo, GR1, joint limits, simulation}}
+% Coordinates in centimetres from the lower left corner of the slide.
+\newcommand{\canvas}{\begin{tikzpicture}[remember picture,overlay,inner sep=0pt,outer sep=0pt,font=\sffamily]
+  \begin{scope}[shift={(current page.south west)}]}
+\newcommand{\finish}{\end{scope}\end{tikzpicture}}
+\newcommand{\word}[6]{\node[anchor=west,text=#3,font={\fontsize{#4}{#5}\selectfont}] at (#1,#2) {#6};}
+\newcommand{\para}[7]{\node[anchor=north west,text width=#3cm,align=left,text=#4,font={\fontsize{#5}{#6}\selectfont}] at (#1,#2) {#7};}
+\newcommand{\imageat}[4]{\node[anchor=north west] at (#1,#2) {\includegraphics[width=#3cm]{#4}};}
+\newcommand{\panel}[5]{\path[fill=#1,rounded corners=3pt] (#2,#3) rectangle (#4,#5);}
+\newcommand{\sectionlabel}[3]{\word{#1}{#2}{sea}{7.45}{9}{\smallcap\bfseries\MakeUppercase{#3}}}
+\newcommand{\slidehead}[3]{
+  \canvas
+  \sectionlabel{.72}{8.31}{#1}
+  \word{.68}{7.49}{ink}{18.6}{22}{\display\bfseries #2}
+  \draw[mist,line width=.55pt] (.72,.74) -- (15.28,.74);
+  \word{.72}{.39}{muted}{7}{8}{\bfseries Jerome Johny\enspace\textcolor{sea}{/}\enspace Robotics}
+  \node[text=sea,font=\fontsize{7}{8}\selectfont] at (8,.39) {\href{\reporturl}{#3}};
+  \node[anchor=east,text=muted,font=\fontsize{7}{8}\selectfont] at (15.28,.39) {\insertframenumber\enspace/\enspace\inserttotalframenumber};
+}
+\newcommand{\signal}[6]{\panel{#1}{#2}{#3}{#2+4.60}{#3+1.90}
+  \word{#2+.29}{#3+1.22}{#4}{15.6}{17}{\display\bfseries #5}
+  \word{#2+.31}{#3+.49}{ink}{8.3}{10}{#6}}
+\newcommand{\bartext}[1]{\panel{pale}{.72}{1.03}{15.28}{2.02}\word{.99}{1.53}{sea}{9.15}{11}{\bfseries #1}}
+\begin{document}
+\hyphenpenalty=10000\relax
+
+\begin{frame}[plain]
+\canvas
+\fill[ink] (0,0) rectangle (16,9);
+\draw[gold,line width=2pt] (.80,8.18) -- (1.64,8.18);
+\word{.8}{7.61}{gold}{7.8}{9}{\smallcap\bfseries ROBOT CONTROL\quad / \quad PHYSICAL AI}
+\para{.73}{6.98}{7.1}{white}{22.0}{25}{\display\bfseries Which joint\\did the robot\\limit?}
+\para{.80}{3.90}{6.50}{soft}{10.2}{14.4}{Locating a misplaced torso limit in robosuite from position commands.}
+\imageat{7.88}{6.99}{7.5}{tiago-reset.jpg}
+\word{7.9}{2.14}{soft}{7.7}{9}{TIAGo in MuJoCo\quad /\quad Cyan grip sites and orange goals}
+\word{.80}{1.64}{white}{13.2}{15}{\display\bfseries Jerome Johny}
+\word{.80}{1.05}{soft}{8.5}{10}{\href{https://github.com/JeromeizromeL}{@JeromeizromeL}\quad / \quad 20 December 2026}
+\word{.80}{.43}{soft}{6.7}{8}{Project direction by Jerome Johny. OpenAI Codex assisted with analysis, code, experiments and writing.}
+\finish
+\end{frame}
+
+\begin{frame}[plain]
+\slidehead{01\enspace /\enspace The symptom}{The hands should rise 20 cm}{Report pp. 2--3\enspace /\enspace TIAGo setup}
+\imageat{.72}{6.77}{8.25}{tiago-reset.jpg}
+\word{.72}{1.46}{muted}{8.0}{10}{Simulated TIAGo with the whole-body IK controller selected.}
+\sectionlabel{9.54}{6.45}{Configured torso limit}
+\word{9.45}{5.61}{sea}{21}{22}{\display\bfseries 0.200 m/s}
+\word{9.52}{4.45}{rust}{7.45}{9}{\smallcap\bfseries ORIGINAL RATE REQUEST}
+\word{9.45}{3.63}{rust}{21}{22}{\display\bfseries 1.414 m/s}
+\para{9.54}{2.70}{5.54}{ink}{10.2}{14.1}{The IK command is \textbf{7.07 times} the setting.}
+\finish
+\end{frame}
+
+\begin{frame}[plain]
+\slidehead{02\enspace /\enspace Root cause}{One joint has two index numbers}{Report pp. 4--6\enspace /\enspace Joint addressing}
+\sectionlabel{.85}{6.41}{MuJoCo joint ID}
+\sectionlabel{9.48}{6.41}{Controller slot}
+\foreach \k/\leftitem/\rightitem in {0/Base X/Torso,1/Base Y/Head 1,2/Base yaw/Head 2,3/Torso/Right arm 1}{
+  \pgfmathsetmacro{\y}{5.68-.88*\k}
+  \panel{paper}{.75}{\y-.36}{6.53}{\y+.36}
+  \panel{paper}{9.4}{\y-.36}{15.22}{\y+.36}
+  \ifnum\k=3
+    \panel{pale}{.75}{\y-.36}{6.53}{\y+.36}
+    \panel{clay}{9.4}{\y-.36}{15.22}{\y+.36}
+  \fi
+  \ifnum\k=0\panel{pale}{9.4}{\y-.36}{15.22}{\y+.36}\fi
+  \word{1.04}{\y}{muted}{9.3}{11}{\ttfamily\k}
+  \word{9.72}{\y}{muted}{9.3}{11}{\ttfamily\k}
+  \word{1.89}{\y}{ink}{10.2}{12}{\bfseries\leftitem}
+  \word{10.58}{\y}{ink}{10.2}{12}{\bfseries\rightitem}
+}
+\draw[sea,-{Stealth[length=2mm]},line width=1.65pt,rounded corners=5pt] (6.53,3.04)--(7.28,3.04)--(7.28,5.68)--(9.37,5.68);
+\draw[rust,dashed,-{Stealth[length=2mm]},line width=1.5pt] (6.53,3.04)--(9.37,3.04);
+\word{7.55}{6.04}{sea}{7.3}{8.4}{\bfseries By name}
+\word{7.57}{3.37}{rust}{7.3}{8.4}{\bfseries By ID}
+\bartext{The three base joints come first in the scene. The controller leaves them out.}
+\finish
+\end{frame}
+
+\begin{frame}[plain]
+\slidehead{03\enspace /\enspace Solve it by hand}{Two sliders make the error visible}{Report p. 5\enspace /\enspace Regression example}
+\word{.74}{6.43}{muted}{10.2}{12.5}{The torso starts at 10 cm, the arm at 20 cm. Only the torso has a 2 cm step cap.}
+\foreach \x/\t/\h/\l/\r in {1.05/Free request/muted/16/28,5.93/Original lookup/rust/16/22,10.86/Corrected lookup/sea/12/28}{
+ \word{\x}{5.67}{\h}{11.0}{13}{\display\bfseries \t}
+ \foreach \y/\move/\name in {4.82/\l/Torso,3.48/\r/Arm}{
+   \word{\x}{\y}{ink}{8.9}{10.7}{\name}
+   \node[anchor=east,font=\bfseries\fontsize{9.5}{11.5}\selectfont,text=\h] at (\x+3.94,\y) {\move\ cm};
+   \draw[mist,line width=4.8pt,line cap=round] (\x,\y-.52) -- (\x+3.9,\y-.52);
+   \draw[\h,line width=4.8pt,line cap=round] (\x,\y-.52) -- (\x+.13*\move,\y-.52);
+   \fill[\h] (\x+.13*\move,\y-.52) circle (.139);
+   \fill[white] (\x+.13*\move,\y-.52) circle (.063);
+ }
+}
+\draw[mist] (5.44,2.55) -- (5.44,5.96) (10.36,2.55)--(10.36,5.96);
+\bartext{The cap followed the wrong slider. Fixing the lookup restores both targets.}
+\finish
+\end{frame}
+
+\begin{frame}[plain]
+\slidehead{04\enspace /\enspace Regression testing}{Change the order, then undo it}{Report pp. 6--8\enspace /\enspace Controller tests}
+\para{.75}{6.56}{14.2}{ink}{11.4}{15.4}{Shuffle the joints and gains. Undo the shuffle on the output. Each named joint should get the same command.}
+\word{.74}{4.93}{muted}{8}{9}{\bfseries TEST}
+\word{9.3}{4.93}{rust}{8}{9}{\bfseries ORIGINAL}
+\word{12.5}{4.93}{sea}{8}{9}{\bfseries CORRECTED}
+\foreach \y/\t/\n/\m in {4.28/Mismatches across five scenes/3{,}504/3{,}600,3.42/TIAGo torso requests over the cap/179/199,2.56/First right-arm joint discrepancies/118/199}{
+  \draw[mist] (.75,\y+.43)--(15.18,\y+.43);
+  \word{.77}{\y}{ink}{9.7}{12}{\t}
+  \word{9.32}{\y}{rust}{10.3}{12}{\bfseries $\n$ / $\m$}
+  \word{12.5}{\y}{sea}{10.3}{12}{\bfseries 0 / $\m$}
+}
+\bartext{Designed tests like these cannot estimate how often the fault occurs in the field.}
+\finish
+\end{frame}
+
+\begin{frame}[plain]
+\slidehead{05\enspace /\enspace The cost of the correction}{The corrected reach takes longer}{Report p. 9\enspace /\enspace Two-second rollout}
+\imageat{.58}{6.93}{11.07}{rollout.pdf}
+\sectionlabel{11.95}{6.17}{Peak speed}
+\word{11.94}{5.51}{rust}{10.3}{12}{\bfseries 0.525 m/s}
+\word{11.94}{4.93}{sea}{10.3}{12}{\bfseries 0.084 m/s}
+\sectionlabel{11.95}{3.98}{Below 25 mm}
+\word{11.94}{3.32}{rust}{10.3}{12}{\bfseries 0.506 s}
+\word{11.94}{2.74}{sea}{10.3}{12}{\bfseries 0.856 s}
+\word{.78}{1.39}{muted}{9.0}{11}{The peak and the first 25 mm crossing use every 2 ms physics step. Both runs end below 18 mm.}
+\finish
+\end{frame}
+
+\begin{frame}[plain]
+\slidehead{06\enspace /\enspace A second question}{Can the outputs reveal a hidden limit?}{Report pp. 10--13 and 18\enspace /\enspace Diagnostic principle}
+\para{.75}{6.58}{14.45}{ink}{10.1}{13.4}{A slider starts at 10 cm. A limit keeps it within 8–12 cm. The free output is 16 cm. How much error can we tolerate?}
+\imageat{1.78}{5.38}{12.4}{bands.pdf}
+\word{.78}{1.32}{ink}{9.3}{11.2}{At exactly 2 cm error, \textbf{both explanations fit 14 cm}. Below 2 cm they are distinguishable.}
+\finish
+\end{frame}
+
+\begin{frame}[plain]
+\slidehead{07\enspace /\enspace Shared limits}{GR1 scales three joints together}{Report pp. 17--19\enspace /\enspace Group limits}
+\imageat{.72}{6.69}{6.58}{gr1-probe.jpg}
+\word{.73}{2.40}{muted}{7.9}{9.7}{A static diagnostic posture in MuJoCo.}
+\para{7.85}{6.39}{7.35}{ink}{10.2}{14.1}{The fastest joint determines a single scale factor for its group. In one reordered case, a shoulder command also slows the head.}
+\word{7.81}{4.20}{sea}{17.1}{20}{\display\bfseries 0.065 rad/s}
+\word{7.85}{3.51}{ink}{9.1}{11.2}{Head roll with group scaling}
+\word{7.85}{2.74}{rust}{10.0}{12.0}{\bfseries 0.200 rad/s if clipped alone}
+\bartext{GR1's usual order already works. The test moves other joints into the first three slots.}
+\finish
+\end{frame}
+
+\begin{frame}[plain]
+\slidehead{08\enspace /\enspace A diagnostic guarantee}{Lose one answer and distrust another}{Report pp. 18--21\enspace /\enspace Error and erasure bound}
+\foreach \x/\num/\tag/\col/\txt in {.77/1/Missing/paper/muted,4.45/2/Corrupted/clay/rust,8.13/3/Correct/pale/sea,11.81/4/Correct/pale/sea}{
+ \panel{\col}{\x}{4.77}{\x+3.42}{6.54}
+ \word{\x+.25}{6.01}{\txt}{7.6}{9}{\bfseries QUERY \num}
+ \word{\x+.25}{5.33}{\txt}{10.3}{12.7}{\display\bfseries \tag}
+}
+\para{.86}{4.17}{6.23}{ink}{10.5}{14.8}{Two clean readings beat one wrong answer when all probes separate the alternatives.}
+\word{8.36}{3.77}{sea}{17.28}{19.8}{\bfseries $2b+e+1=4$}
+\para{8.43}{3.14}{6.34}{muted}{8.8}{11.8}{$b=1$ corrupt response\\$e=1$ known erasure}
+\bartext{Each clean error must be strictly below half the separation. Calibration is exact here.}
+\finish
+\end{frame}
+
+\begin{frame}[plain]
+\slidehead{09\enspace /\enspace Target design}{Choose targets that reveal every joint}{Report pp. 20--21\enspace /\enspace Probe synthesis}
+\imageat{.56}{6.68}{9.53}{coverage.pdf}
+\para{10.35}{6.44}{4.80}{ink}{9.5}{13.1}{\textbf{Existing library}\\Five different targets cover every joint at least four times.}
+\para{10.35}{4.58}{4.80}{ink}{9.5}{13.1}{\textbf{New targets}\\A linear program finds four targets that reveal every joint each time.}
+\para{10.35}{2.64}{4.80}{sea}{8.9}{11.9}{Head posture bounds the attainable margin at this start. Both designs reach it.}
+\finish
+\end{frame}
+
+\begin{frame}[plain]
+\slidehead{10\enspace /\enspace Verification}{The decoder can spot a misrouted limit}{Report p. 22\enspace /\enspace Measured and synthetic cases}
+\signal{paper}{.72}{4.56}{ink}{4,960}{GR1 placements per version}
+\signal{clay}{5.70}{4.56}{rust}{4,959}{Original misrouted groups}
+\signal{pale}{10.68}{4.56}{sea}{0}{After the correction}
+\para{.79}{4.00}{14.20}{ink}{10.4}{14.8}{On both robot models and both code versions, the diagnostic identified the active group in all \textbf{9,950 clean cases}. Adding a known loss, one replaced row and bounded noise gave \textbf{119,400 correct stress decisions}.}
+\bartext{The stress tests add synthetic errors to 39,800 recorded responses.}
+\finish
+\end{frame}
+
+\begin{frame}[plain]
+\canvas
+\fill[ink] (0,0) rectangle (16,9);
+\word{.78}{8.18}{gold}{7.7}{9.4}{\smallcap\bfseries 11\quad /\quad REVIEW AND REPRODUCE}
+\word{.71}{7.29}{white}{19.1}{22.7}{\display\bfseries Check the mapping and the motion}
+\para{.79}{6.42}{6.78}{white}{10.3}{14.0}{\textbf{For a controller reviewer}\\Read the two-file patch and seven tests. Compare the named commands after reordering.}
+\para{8.40}{6.42}{6.70}{white}{10.3}{14.0}{\textbf{For a researcher}\\Run the grouped example and audit. Explore where the observation model fails.}
+\panel{shade}{.76}{2.89}{15.20}{4.14}
+\word{1.02}{3.53}{gold}{9.8}{12}{\ttfamily python verify.py}
+\word{8.62}{3.53}{gold}{9.8}{12}{\ttfamily python group\_example.py}
+\word{.80}{2.29}{soft}{8.4}{10.4}{These experiments cover simulation. Hardware, learned-policy gains and external adoption remain open.}
+\word{.80}{1.54}{white}{9.0}{10.9}{\bfseries\href{\study}{Jerome Johny / code and data}\qquad\href{\reporturl}{Report and sources}\qquad\href{\upstream}{Original solver}\qquad\studyfile{patches/robosuite-ik.patch}{Patch}}
+\word{.80}{.78}{soft}{7.3}{9}{Robot models and simulation by the robosuite and MuJoCo contributors. See report pp. 25--26 for references.}
+\word{.80}{.37}{soft}{7.3}{9}{Project directed by Jerome Johny with OpenAI Codex assistance for research, programming, experiments and writing.}
+\finish
+\end{frame}
+\end{document}

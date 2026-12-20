@@ -2,9 +2,21 @@
 
 **Jerome Johny** · Robot control and physical AI · A reproducible study of [robosuite](https://github.com/ARISE-Initiative/robosuite)
 
+[**Read the illustrated report**](report/jerome-johny-robosuite-ik.pdf) · [**Watch the motion**](https://github.com/JeromeizromeL/Robot-Human-Interaction/raw/refs/heads/main/studies/robosuite-ik/figures/tiago-replay.mp4) · [**Download the interactive lesson**](https://github.com/JeromeizromeL/Robot-Human-Interaction/raw/refs/heads/main/studies/robosuite-ik/explorer.html)
+
 A simulated TIAGo reaches for a target with both hands. Its torso is joint **3** in MuJoCo and entry **0** in the inverse kinematics controller. In the original code, entry **3** receives the torso speed limit. That entry belongs to the first joint of the right arm.
 
 In a 20 cm upward reach, the whole-body solver requested **1.414 m/s** at the torso despite a **0.200 m/s** setting. The [proposed patch](patches/README.md) restores the intended command limit. These are rates inside a simulator. Hardware behavior requires separate measurements.
+
+![Simulated TIAGo at reset. Orange points mark the requested two-hand lift, 20 centimetres above the cyan gripper sites.](figures/tiago-reset.jpg)
+
+*The test uses robosuite's supplied `default_tiago_whole_body_ik.json`. TIAGo normally selects another controller. The same target can be reached by sliding the torso alone.*
+
+## Learn it and explain it
+
+- **For a quick explanation**, start with report pages 2–5. Page 24 gives a 90-second explanation. For a longer talk, use the [12 slides](report/jerome-johny-ik-talk.pdf) with [speaker notes](report/jerome-johny-ik-notes.pdf).
+- **For a demonstration**, save [explorer.html](explorer.html) with GitHub's **Download raw file** button and open the saved file locally in a browser. Change the hand target, replay the motion, remove an observation, and see when two different answers become possible. The lesson works offline.
+- **For code review**, run the [minimal reproducer](patches/reproduce_limit.py), inspect the [two-file patch](patches/robosuite-ik.patch) and compare the [test logs](VALIDATION.md).
 
 ## Run a small example
 
@@ -30,9 +42,21 @@ Run `python verify.py` with the standard library to recheck the saved evidence. 
 
 These are designed tests, so they do not estimate the rate of failures in real use. The patch can increase one-step tracking error. The separate bounded solver and four-error check explore that trade-off. [Reproduce the study](REPRODUCE.md).
 
+![Two-second hand tracking and torso motion measured in simulation for the original and corrected solver.](figures/rollout.png)
+
+*The corrected trajectory was slower to approach the target. The RMS distance of the hands from their goals first fell below 25 mm at 0.856 s, compared with 0.506 s originally. The curve shows why a single final error is insufficient.*
+
 ## Find a shared limit with missing or corrupted observations
 
 [Read the derivation](GROUPS.md) or run `python group_example.py` to find three grouped joints on a simulated GR1. Four deliberately chosen hand targets allow one missing answer and one arbitrary bad answer under the stated noise bound. The [audit](audit_groups.py) checks all 4,960 possible groups of three from 32 joints. The original GR1 order already works. Deliberately changing the order exposes the issue.
+
+## What if you only have commands?
+
+The [second diagnostic](NO_REFERENCE.md) starts with a known group size. It returns an answer only when the observations admit one group. With both limits left active, 199 targets from one starting posture still leave three plausible TIAGo joints. Repeating the targets with the head turned leaves one.
+
+![Candidate groups shrink to right arm 1 in the original and the lift in the corrected controller.](figures/candidates.png)
+
+Run `python inspect_log.py` for a damaged GR1 example. Use `python audit_commands.py` to verify a sharp boundary for the recorded TIAGo requests. At a hypothetical 0.4% measurement allowance, 90 arbitrary rows among 398 can be tolerated under the interval model. A [constructed log](audit_commands.py) admits a rival explanation at 91.
 
 ## Software
 
@@ -40,6 +64,7 @@ These are designed tests, so they do not estimate the rate of failures in real u
 | --- | --- |
 | [Portable patch and seven regression tests](patches/README.md) | Apply a focused correction to robosuite at the pinned revision. |
 | [Limit identification](limit_probe.py) | Predict possible limiter locations from position outputs and choose diagnostic probes. |
+| [Known-size inference](membership.py) | Return the two best distinct explanations and the exact interval of error tolerances permitting unique identification. |
 | [Bounded inverse kinematics](bounded_ik.py) | Solve a local damped least-squares problem with position and velocity bounds. Report stationarity and an objective-gap bound. |
 | [Independent tests](tests/) | Check the estimators against exhaustive search and the bounded solver against SciPy and face enumeration. |
 

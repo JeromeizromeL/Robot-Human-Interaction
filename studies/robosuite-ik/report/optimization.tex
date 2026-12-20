@@ -1,0 +1,60 @@
+\page{box}{13\enspace /\enspace Experimental controller}{Can the arms share more of the work?}{The patch restores an existing limit. A separate experiment asks what the other joints could do if the controller considered the limit while solving for all joint rates.}
+\sub{A box of feasible commands}
+For joint $j$ with position $q_j$, allowed range $[p_j^-,p_j^+]$, speed limit $s_j$ and integration interval $h>0$, the admissible rate $x_j$ must satisfy
+\[
+ \ell_j=\max\{-s_j,(p_j^--q_j)/h\}\ \leq\ x_j\ \leq\
+ \min\{s_j,(p_j^+-q_j)/h\}=u_j .
+\]
+Zero is feasible when the starting position is valid. In this experiment $h=0.1$ s, the torso cap is $0.2$ m/s and the head and arm caps are $4$ rad/s. The intersection also enforces the joint ranges on the next position request $q+hx$.
+\sub{Keep the unconstrained policy as a reference}
+Let $c$ be the projected posture velocity on page 6, so $Jc=0$. With $\lambda=0.05$, solve
+\[
+ \min_{\ell\leq x\leq u}\ f(x)=
+ \tfrac12\norm{Jx-b}_2^2+\tfrac{\lambda^2}{2}\norm{x-c}_2^2.
+\]
+The Hessian $J^\mathsf{T}J+\lambda^2 I$ is positive definite. The minimizer is unique. Substituting $x=c+w$ gives the damped least-squares problem in $w$ with translated bounds. Removing those bounds recovers the page 6 command before scaling. \cites{7,12--15}
+\sub{A check on the numerical answer}
+Start at the clipped unconstrained solution. Hold active bounds fixed, solve least squares on the free coordinates and stop at the first bound reached. Release a bound if its gradient sign permits descent. Check for zero gradient on free axes, a nonnegative gradient at a lower bound and a nonpositive one at an upper bound. A fixed axis has no sign test.
+
+For a feasible iterate $x$, let $g=\nabla f(x)$ and $x^*$ be the optimum. Convexity gives a computable bound in exact arithmetic,
+\[
+ 0\leq f(x)-f(x^*)\leq g^\mathsf{T}(x-x^*)
+ \leq\sum_j\max\{g_j(x_j-\ell_j),g_j(x_j-u_j)\}.
+\]
+\begin{focus}
+Across 199 goals, 1--7 active-set iterations sufficed. The maximum stationarity violation was $3.85\times10^{-14}$ and the largest computed gap was $5.70\times10^{-13}$. The independent SciPy comparison agreed within $10^{-9}$ per rate. These are floating-point checks.
+\end{focus}
+\trail{\stlink{bounded_ik.py}{NumPy solver} \enspace / \enspace \stlink{tests/test_bounded_ik.py}{Tests} include 40 small problems with every face checked and 200 problems compared with SciPy and reordered coordinates. The iteration limit reports failure explicitly. There is no real-time guarantee.}
+
+\page{trade}{14\enspace /\enspace Results for the bounded solve}{Better reach can cost orientation}{The local objective combines linear and angular errors with different units. Moving a hand closer to the requested point can rotate it away from the requested orientation.}
+\halfphoto{tiago-patched}{A\enspace Corrected scaling}{In the 20 cm lift the one-step hand position error is 130.07 mm. Rotation error is 0.0120 rad.}\hfill
+\halfphoto{tiago-bounded}{B\enspace Bounded solve}{The arms reach farther. Position error falls to 59.44 mm. Rotation error rises to 0.1132 rad.}
+\fig{tradeoff}{Each panel shows 199 hand-pair RMS errors after forward kinematics. Points below the dashed line favour the bounded solve. Some overlap. Rotations in the plot use degrees.}
+
+{\small\begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}
+\toprule
+\textbf{Quantity}&\textbf{Lower}&\textbf{Tied}&\textbf{Higher}&\textbf{Median, A}&\textbf{Median, B}\\\midrule
+Position (mm)&184&11&4&81.77&40.64\\
+Orientation (rad)&100&11&88&0.0539&0.0636\\
+Local cost&188&11&0&\multicolumn{2}{r}{Mixed units}\\\bottomrule
+\end{tabularx}}
+\sm{Ties allow $10^{-8}$ per recorded unit, with position in metres. An orientation-sensitive task such as inserting a plug could suffer even if the local cost drops. Those costs mix units and depend on the weights.}
+\trail{Cyan marks the grip sites and orange the targets. The original rate exceeded the cap, giving an infeasible comparison with 10.52 mm error. \stlink{data/after/goals.csv}{Per-goal data}}
+
+\page{guard}{15\enspace /\enspace Checking the endpoint}{Give each hand a veto}{A single average can conceal a worse result on one hand. Check both position and orientation for each hand before accepting a change.}
+\sub{Four checks in forward kinematics}
+Let $x_0$ denote the effective rate of the corrected position request and $x_1$ the bounded proposal. Try $x_\alpha=(1-\alpha)x_0+\alpha x_1$ for
+\[
+ \alpha\in\{1,\tfrac12,\tfrac14,\tfrac18,\tfrac1{16},\tfrac1{32}\}
+ \quad\text{in this order.}
+\]
+For $q+hx_\alpha$, evaluate each hand's position distance and shortest rotation angle. Accept the first trial with no increase in any of the four errors and a decrease greater than $10^{-10}$ m or rad in at least one. Otherwise keep $x_0$. The 20 cm lift retains $x_0$.
+
+Both endpoints obey the box, so every trial does too. If $f(x_1)\leq f(x_0)$, convexity gives $f(x_\alpha)\leq(1-\alpha)f(x_0)+\alpha f(x_1)\leq f(x_0)$. The hand errors are nonlinear. The four direct evaluations provide their own check.
+\fig{guard}{The second group uses 16 different starts with 16 targets each. Seed 813711 varies the starting torso between 0.025 and 0.325 m and arm angles by up to 0.20 rad. Each target changes arm angles by up to 0.35 rad within their ranges and resamples the torso.}
+\sub{What happened in the 455 trials}
+The full proposal worsened at least one error in 276 cases. The check accepted 160 full proposals and 92 shorter ones, retaining the original corrected step in 203. No accepted step increased any of the four measured errors. This follows from the acceptance rule. The useful measurement is how often a step passed.
+\begin{focus}
+Across both groups, the median two-hand position error fell from \textbf{91.03 to 64.22 mm}. The median rotation error fell from \textbf{0.0775 to 0.0635 rad}. These are one-step predictions. No trajectory or contact was evaluated for this variant.
+\end{focus}
+\trail{The six trial fractions can miss a helpful intermediate point. The test adds forward-kinematics calls, requires a deterministic state and does not check collisions, force limits or long-horizon stability. \stlink{lab/guard.py}{Method} \enspace / \enspace \stlink{data/guard.csv}{All four errors per trial}}

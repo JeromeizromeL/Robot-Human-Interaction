@@ -1,0 +1,37 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.22, pytest-8.4.2, pluggy-1.7.0
+rootdir: .
+configfile: pyproject.toml
+plugins: platformdirs-4.12.4
+collected 322 items
+
+tests/test_controllers/test_composite_controllers.py ..s........s....... [  5%]
+.s........s........s........s......                                      [ 16%]
+tests/test_controllers/test_linear_interpolator.py .                     [ 17%]
+tests/test_controllers/test_variable_impedance.py .                      [ 17%]
+tests/test_environments/test_action_playback.py .                        [ 17%]
+tests/test_environments/test_all_environments.py .                       [ 18%]
+tests/test_environments/test_camera_transforms.py .                      [ 18%]
+tests/test_environments/test_env_determinism.py .                        [ 18%]
+tests/test_grippers/test_all_grippers.py .                               [ 18%]
+tests/test_grippers/test_jaco_threefinger.py .                           [ 19%]
+tests/test_grippers/test_panda_gripper.py .                              [ 19%]
+tests/test_grippers/test_rethink_gripper.py .                            [ 19%]
+tests/test_grippers/test_robotiq_140.py .                                [ 20%]
+tests/test_grippers/test_robotiq_85.py .                                 [ 20%]
+tests/test_grippers/test_robotiq_threefinger.py .                        [ 20%]
+tests/test_renderers/test_all_renderers.py sss.                          [ 22%]
+tests/test_robots/test_all_robots.py .                                   [ 22%]
+tests/test_robots/test_composite_robots.py .......sss.......sss.......ss [ 31%]
+s.......sssssssssssssssssssssssssssssssssssssssssss..................... [ 53%]
+........................................................................ [ 76%]
+........................................................................ [ 98%]
+.....                                                                    [100%]
+
+=============================== warnings summary ===============================
+robosuite/__init__.py:45
+  ./robosuite/__init__.py:45: DeprecationWarning: invalid escape sequence '\ '
+    __logo__ = """
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========== 261 passed, 61 skipped, 1 warning in 12073.77s (3:21:13) ===========

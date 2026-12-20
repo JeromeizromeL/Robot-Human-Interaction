@@ -1,0 +1,37 @@
+# Which joint did the robot limit?
+
+**Jerome Johny** · [Full report](jerome-johny-robosuite-ik.pdf) · [12-slide presentation](jerome-johny-ik-talk.pdf) · [Speaker notes](jerome-johny-ik-notes.pdf) · [Video](../figures/tiago-replay.mp4)
+
+Read page 2 for the main finding and page 24 for a short explanation. For a live demonstration, save the [interactive lesson](../explorer.html) and open it in a browser. Move the hand target and read the torso and arm commands, then use the comparison video to discuss the cost of the correction. The final four pages explain how much you can infer from commands alone.
+
+## Build the PDFs
+
+Run the commands below in this directory with a full TeX Live installation including XeLaTeX, Beamer, TikZ, tcolorbox and fontspec. Install the Open Sans, DejaVu Sans and DejaVu Sans Mono fonts. All figures are already in [the figures directory](../figures/). The speaker notes include page images from `build/talk.pdf`, so compile the slides before the notes.
+
+```sh
+mkdir -p build
+for doc in report talk speaker-notes
+do
+  for pass in 1 2
+  do
+    xelatex -no-shell-escape -halt-on-error -interaction=nonstopmode \
+      -file-line-error -output-directory=build "$doc.tex" || exit 1
+  done
+done
+```
+
+The outputs are `build/report.pdf`, `build/talk.pdf` and `build/speaker-notes.pdf`. Two passes establish the page numbers, overlay positions, internal links and table of bookmarks. The report contains 30 pages, the deck 12 slides and the notes six pages. Font versions or a different TeX distribution can affect layout.
+
+## Source map
+
+| Report pages | TeX file | Purpose |
+| --- | --- | --- |
+| 1 | [report.tex](report.tex) | Title, typesetting and front matter |
+| 2–9 | [engineering.tex](engineering.tex) | Reproducer, joint indexing, reference calculation and physics |
+| 10–13 | [diagnosis.tex](diagnosis.tex) | Recovering a misrouted limit from paired queries |
+| 14–16 | [optimization.tex](optimization.tex) | A bounded solve and its limitations |
+| 17–22 | [groups.tex](groups.tex) | A coupled limiter with missing and damaged responses |
+| 23–26 | [review.tex](review.tex) | Reproduction, speaking guide and references |
+| 27–30 | [logs.tex](logs.tex) | What position commands alone reveal |
+
+The illustrations come from the simulation and published numerical results. See the [rebuild guide](../REPRODUCE.md). Project direction by Jerome Johny with assistance from OpenAI Codex on research, code, testing and writing.

@@ -1,0 +1,89 @@
+\page{replay}{22\enspace /\enspace Reproducibility}{Start with the smallest test}{You can check the counts without a simulator. To reproduce the physics, the study also provides full source, measured commands, a pinned upstream revision and the patch.}
+\sub{1\enspace Audit the saved runs}
+Download the \href{https://github.com/JeromeizromeL/Robot-Human-Interaction/tree/main/studies/robosuite-ik}{study directory}. Open a terminal there with Python 3.10 or later. The audit uses the standard library.
+\begin{lstlisting}
+python verify.py
+\end{lstlisting}
+Look for 3,504 layout discrepancies before and zero after, 179 torso violations before and zero after, and 16 of 16 diagnoses on both sides. The audit checks consistency of the records and their recorded solver identifiers. A fresh run checks the code itself.
+\sub{2\enspace Run the two-slider example}
+Use a fresh Python environment. The reusable tools require NumPy. The comparison tests also need SciPy and pytest.
+\begin{lstlisting}
+python -m pip install numpy scipy pytest
+python example.py
+python group_example.py
+python -m pytest -q tests
+\end{lstlisting}
+The example should locate the cap on the reach axis and produce the corrected integrated positions $[0.12,0.28]$ m. The GR1 example recovers a three-axis group despite a corrupted reading. The tests check the evidence, numerical methods and failure cases independently of the robosuite test suite.
+\sub{3\enspace Rebuild both sides from source}
+Follow \stlink{REPRODUCE.md}{REPRODUCE.md} to prepare a Linux environment with Mesa EGL and the specified upstream checkout. Then use a new output directory.
+\begin{lstlisting}
+python reproduce.py --repo runs/source --out runs/check-01 --groups
+python verify.py runs/check-01
+\end{lstlisting}
+{\small\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+\textbf{Local check}&\textbf{Python}&\textbf{MuJoCo}&\textbf{NumPy}&\textbf{IK tests}\\\midrule
+Original&3.10.22&3.3.7&1.26.4&1/7\\
+\rowcolor{aqua}Corrected, main replay&3.10.22&3.3.7&1.26.4&7/7\\
+Corrected, second replay&3.12.14&3.9.0&1.26.4&7/7\\
+Corrected, JIT on&3.12.14&3.3.0&2.2.6&7/7\\\bottomrule
+\end{tabularx}}
+\sm{IK tests are the seven focused regression cases. Two failures on the original concern the explicit error for selecting a multi-coordinate joint. The other four concern incorrect rates or indexing.}
+\trail{Full local robosuite suite on the primary environment. The original run passed 261 tests and the patched run passed 268. Each skipped 61 with zero failures. \stlink{VALIDATION.md}{Test logs and replay checks}\enspace /\enspace \stlink{data/README.md}{Data dictionary}\enspace /\enspace \stlink{requirements.txt}{Pinned packages}}
+
+\page{talk}{23\enspace /\enspace Presenter notes}{Explain it in ninety seconds}{Start with the motion, point to the two different index numbers and finish with what a reviewer can check.}
+\begin{focus}
+\caps{First 30 seconds\quad /\quad The symptom}\par
+“Imagine asking a simulated robot to lift both hands 20 centimetres. The controller is set to limit the torso to 20 centimetres per second. At reset it requested about 141 centimetres per second. Looking at the screen alone, the move could seem successful. The hands got close to the target.”
+\end{focus}
+\sub{Next 30 seconds\enspace /\enspace The explanation}
+“The scene includes three joints before the torso. The controller leaves them out, so the torso is entry zero in the controller. The program reused the number three from the scene. It limited an arm joint instead. The fix looks up which entry belongs to each joint and uses the correct position and velocity offsets.”
+\sub{Last 30 seconds\enspace /\enspace The test}
+“Shuffle the list of joint names, then undo the shuffle on the answer. Each named joint should get the same command. The correction passed all 3,600 constructed cases. A second experiment used paired simulation calls to locate a hidden limiter. Turning the head made every placement distinguishable with a single well-chosen target.”
+\sub{Questions a reviewer might ask}
+\textbf{Why is this relevant to physical AI?}\quad A learned policy can output hand poses. The controller maps them to joint targets. A faulty mapping changes transitions seen in simulation. Measuring effects on learned policies would require a separate training study.
+
+\textbf{Did the robot actually move at 1.414 m/s?}\quad That is the requested rate inside the solver. In the separate two-second rollout sampling at every integration step gave peaks of 0.525 m/s before the correction and 0.084 m/s after it.
+
+\textbf{Did every test get better?}\quad Obeying the cap worsens immediate hand tracking in the example. The bounded alternative can help position and hurt orientation. Page 16 shows one way to make that trade-off explicit.
+
+\textbf{What does the project establish?}\quad A reproducible controller defect, a focused proposed fix and conditional mathematical results about diagnosis. Upstream review, performance on other robots and physical validation are separate questions.
+\trail{Presenter credit\enspace /\enspace Jerome Johny directed this project. OpenAI Codex assisted with research, coding, experiments and report preparation. Credit robosuite and MuJoCo when showing the robot or plots.}
+
+\newcommand{\refitem}[3]{\par\noindent\begin{minipage}[t]{.062\linewidth}{\color{sea}\bfseries#1}\end{minipage}\begin{minipage}[t]{.932\linewidth}\raggedright{\fontsize{10.5}{14.1}\selectfont #2\par}\vspace{1.5pt}\sm{#3}\end{minipage}\par\vspace{2pt}}
+\page{sources}{24\enspace /\enspace Sources and prior work}{Simulator, model and mathematics}{Select a linked title to open its source. These references distinguish the upstream design, established mathematical methods and measurements made for this project.}
+\refitem{01}{Y. Zhu et al. \href{https://arxiv.org/abs/2009.12293}{robosuite: A Modular Simulation Framework and Benchmark for Robot Learning}. arXiv:2009.12293, first posted 2020. See also the \href{https://robosuite.ai/assets/whitepaper.pdf}{project whitepaper}.}{Simulation framework, tasks and robot-learning context.}
+\refitem{02}{E. Todorov, T. Erez and Y. Tassa. \href{https://doi.org/10.1109/IROS.2012.6386109}{MuJoCo: A physics engine for model-based control}. IEEE/RSJ IROS, 2012, pp. 5026--5033.}{Physics engine used to evaluate forward kinematics and simulated motion.}
+\refitem{03}{ARISE Initiative. \href{https://robosuite.ai/docs/modules/controllers.html}{robosuite controller documentation}. See the \srclink{robosuite/controllers/config/robots/default_tiago_whole_body_ik.json}{whole-body TIAGo configuration} and \srclink{robosuite/controllers/config/robots/default_tiago.json}{basic controller configuration}.}{The explicit whole-body configuration sets the rate limits and the 0.1 s IK interval.}
+\refitem{04}{ARISE Initiative. \srclink{robosuite/utils/ik_utils.py}{Original IKSolver} at \ttcode{5ce6643}. Model files include the \srclink{robosuite/models/robots/manipulators/tiago_robot.py}{TIAGo class} and \srclink{robosuite/models/assets/robots/tiago/robot.xml}{robot XML}. TIAGo was developed by PAL Robotics.}{The proposed correction targets this specific solver revision. Robot images were rendered for this report with the model distributed in robosuite.}
+\refitem{05}{MuJoCo 3.3.7. \href{https://mujoco.readthedocs.io/en/3.3.7/APIreference/APItypes.html}{API types and data structures} and \href{https://mujoco.readthedocs.io/en/3.3.7/computation/}{Computation}.}{Joint types, position and tangent coordinates, and the model's two address tables.}
+\refitem{06}{MuJoCo 3.3.7. \href{https://mujoco.readthedocs.io/en/3.3.7/APIreference/APIfunctions.html}{API functions}. See \ttcode{mj_kinematics}, \ttcode{mj_forward} and \ttcode{mj_jacSite}.}{The independent reference perturbs the joint positions and observes the site poses.}
+\refitem{07}{C. W. Wampler. \href{https://doi.org/10.1109/TSMC.1986.289285}{Manipulator Inverse Kinematic Solutions Based on Vector Formulations and Damped Least-Squares Methods}. IEEE Trans. Systems, Man, and Cybernetics 16, 1986, pp. 93--101.}{Background for the damped inverse on pages 5, 6 and 14.}
+\refitem{08}{S. Segura, G. Fraser, A. B. Sánchez and A. Ruiz-Cortés. \href{https://doi.org/10.1109/TSE.2016.2532875}{A Survey on Metamorphic Testing}. IEEE Trans. Software Engineering 42, 2016, pp. 805--824.}{Testing an expected relation under a change of representation.}
+\refitem{09}{NumPy 1.26, \href{https://numpy.org/doc/1.26/reference/generated/numpy.linalg.lstsq.html}{least squares}. SciPy 1.15.3, \href{https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.linalg.null_space.html}{null-space basis}.}{Numerical building blocks for the independent reference and small experimental solver.}
+\trail{Source links to robosuite use the exact revision. The online documentation may evolve. The project \stlink{patches/LICENSE-robosuite.txt}{retains the robosuite notices} with the exported patch.}
+
+\page{evidence}{25\enspace /\enspace Sources and evidence}{Diagnosis, optimization and data}{The diagnostic result follows from the stated model. The study makes no claim of historical priority, hardware certification or independent external review.}
+\refitem{10}{J. K. Scott, R. Findeisen, R. D. Braatz and D. M. Raimondo. \href{https://doi.org/10.1016/j.automatica.2014.03.016}{Input design for guaranteed fault diagnosis using zonotopes}. Automatica 50, 2014, pp. 1580--1589.}{Related work on designing inputs to separate fault hypotheses with bounded uncertainty. Pages 10--13 derive a special case using scalar clipping and normalized distances.}
+\refitem{11}{R. M. Karp. \href{https://doi.org/10.1007/978-1-4684-2001-2_9}{Reducibility among Combinatorial Problems}. Complexity of Computer Computations, 1972.}{Set covering gives the threshold search on page 13 its combinatorial structure.}
+\refitem{12}{F. Flacco, A. De Luca and O. Khatib. \href{https://doi.org/10.1109/TRO.2015.2418582}{Control of Redundant Robots Under Hard Joint Constraints: Saturation in the Null Space}. IEEE Trans. Robotics 31, 2015, pp. 637--654.}{Related robotics work on hard limits and redundancy. Page 14 uses a quadratic objective.}
+\refitem{13}{P. B. Stark and R. L. Parker. \href{https://www.stat.berkeley.edu/~stark/Preprints/bvls.pdf}{Bounded-Variable Least-Squares: an Algorithm and Applications}. Authors' preprint.}{Active-set methods for bounded least squares.}
+\refitem{14}{SciPy 1.15.3. \href{https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.optimize.lsq_linear.html}{Linear least squares with variable bounds}.}{Comparison solver using the BVLS option with a stacked damped system.}
+\refitem{15}{S. Boyd and L. Vandenberghe. \href{https://stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf}{Convex Optimization}. Cambridge University Press, 2004.}{First-order convexity inequality, positive definite quadratics and optimality conditions.}
+\refitem{16}{R. W. Hamming. \href{https://doi.org/10.1002/j.1538-7305.1950.tb00463.x}{Error Detecting and Error Correcting Codes}. Bell System Technical Journal 29, 1950, pp. 147--160.}{Minimum distance and the correction of errors.}
+\refitem{17}{P. Virtanen et al. \href{https://doi.org/10.1038/s41592-019-0686-2}{SciPy 1.0}. Nature Methods 17, 2020. See \href{https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.optimize.linprog.html}{HiGHS via linprog} and \href{https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.spatial.transform.Rotation.from_rotvec.html}{rotation vectors}.}{Solving linear programs and converting target rotations.}
+\sub{Trace the evidence}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+\textbf{Item}&\textbf{Public record}\\\midrule
+Base source&\href{https://github.com/ARISE-Initiative/robosuite/commit/5ce6643f3092639d08f7b0f90ed1c6a84f50552c}{\ttcode{5ce6643f3092639d08f7b0f90ed1c6a84f50552c}}\\
+Proposed commit&\stlink{patches/robosuite-ik.patch}{\ttcode{90a0923ffd5a9bc172a5dc780305d32d8ae4a242}}\\
+Measurements&\stlink{data/summary.json}{Totals} \enspace /\enspace \stlink{data/README.md}{Definitions} \enspace /\enspace \stlink{verify.py}{Independent audit} \enspace /\enspace \stlink{reproduce.py}{Replay}\\
+Visuals&\stlink{lab/render.py}{Model rendering} \enspace /\enspace \stlink{lab/figures.py}{Charts} \enspace /\enspace \stlink{report/report.tex}{Report source}\\
+\bottomrule
+\end{tabularx}
+\begin{focus}
+\textbf{Jerome Johny}\quad \href{https://github.com/JeromeizromeL}{@JeromeizromeL}\par
+Project direction and publication. OpenAI Codex assisted with the investigation, code, verification and writing. The \stlink{LICENSE}{study license} covers the original study code.
+\end{focus}
+\trail{A productive follow-up would test the same joint-order invariant on other whole-body controllers, then evaluate task-specific tracking and failure modes across multiple closed-loop trajectories.}

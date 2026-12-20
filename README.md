@@ -6,6 +6,12 @@ The simulator runs locally with Python 3.10 or newer and the standard library. I
 
 ![After consent, two unclear replies in a row lead to a staff referral. Stop works at any prompt.](docs/overview.svg)
 
+## Robotics research by Jerome Johny
+
+[**Which joint did the robot limit?**](studies/robosuite-ik/) follows a whole-body controller in the robosuite simulator. A torso speed limit reached an arm joint instead. The study includes a proposed correction, seven regression tests and a method for identifying the limited joints from command logs.
+
+[Illustrated report](studies/robosuite-ik/report/jerome-johny-robosuite-ik.pdf) · [Interactive lesson](studies/robosuite-ik/explorer.html) · [Motion comparison](studies/robosuite-ik/figures/tiago-replay.mp4) · [Patch and tests](studies/robosuite-ik/patches/) · [Validation](studies/robosuite-ik/VALIDATION.md)
+
 ## Start a session
 
 From the repository directory, run the interactive prompt and enter one event at a time.

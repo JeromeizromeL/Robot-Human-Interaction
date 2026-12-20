@@ -1,0 +1,84 @@
+\page{inverse}{09\enspace /\enspace Diagnosis from outputs}{Where did the limit go?}{Imagine a controller returns only the next joint positions. It hides its internal rates. Can we identify a misrouted speed limit by comparing the positions from two calls?}
+\sub{One pair of calls in an isolated simulator}
+\begin{enumerate}
+\item Reset to a feasible position $q$ and provide a hand target. Record the returned joint positions $y^0$ with only the extra scalar limiter disabled. Keep the global scaling and final position limits.
+\item Restore the identical state and target. Record the output $y$ with the unknown limiter in place. Compare it with the candidates below, in a common joint order.
+\end{enumerate}
+\begin{focus}[peach]
+\textbf{Simulation only.} The experiment builds separate solver objects. It never changes a running robot. Never turn off a hardware safety mechanism for a test.
+\end{focus}
+\sub{Why the first output is sufficient}
+Consider one scalar joint $j$. Its valid position interval is $I_j$. A speed cap $c_j$ over $h$ seconds allows a step $a_j=hc_j$, giving interval $K_j=[q_j-a_j,q_j+a_j]$. Let $z_j$ be the unknown raw position after global rate scaling and integration. The two possible outputs are
+\[
+ y^0_j=\proj_{I_j}(z_j),\qquad
+ y^1_j=\proj_{I_j}(\proj_{K_j}(z_j))=\proj_{K_j}(y^0_j).
+\]
+Both intervals contain $q_j$. For two intersecting intervals, clipping in either order returns the input if it lies in the intersection, the larger lower endpoint if it lies below, and the smaller upper endpoint if it lies above. This proves the second equality, even at a joint stop.
+
+For each possible location $j$, copy $y^0$ and replace only coordinate $j$ by $y^1_j$. The unchanged vector covers the case with no extra limiter. These are the candidate outputs, or templates.
+\sub{Try the two sliders from page 5}
+In centimetres, $q=(10,20)$ and $y^0=(16,28)$. With $a_j=2$ a cap on the lift gives $(12,28)$. A cap on the arm gives $(16,22)$. We can tell which one occurred without knowing the Jacobian.
+\trail{\textbf{Boundary of the argument.} A common scaling of rates $(4,1)$ to a maximum of 2 gives $(2,0.5)$. Independent clipping gives $(2,1)$. The single torso axis on TIAGo fits the scalar case. Multiple axes scaled as one group require a different model. \cites{4,10}}
+
+\page{theorem}{10\enspace /\enspace Identifiability}{How much error can the test tolerate?}{An informative probe separates the hardest pair of explanations. The result below gives the exact worst-case threshold for independent scalar caps and fixed calibration.}
+Let $S$ contain the selected probes. For each joint choose a positive scale $L_j$, here its total travel. For probe $r$ define the change caused by activating the cap, as a fraction of travel,
+\[
+ d_{rj}=\frac{\max(0,|y^0_{rj}-q_{rj}|-a_j)}{L_j},\qquad
+ D_j=\max_{r\in S} d_{rj}.
+\]
+Measure distance between two stacks of positions by the largest $|\text{difference}_{rj}|/L_j$. Sort the peaks as $D_{(1)}\leq D_{(2)}\leq\cdots\leq D_{(n)}$.
+\begin{focus}
+\textbf{Separation result.} With no cap or any one cap possible, the minimum distance $\Delta$ between different hypotheses is $D_{(1)}$. This also holds for every subset of independent caps. If exactly $k$ are active, $0<k<n$, then $\Delta=D_{(2)}$.
+\end{focus}
+\sub{Proof}
+Two distinct sets of active axes $A,B$ disagree only on their symmetric difference. Each discrepant axis contributes its peak $D_j$. Thus their distance is
+\[
+ \max_{j\in A\triangle B}D_j .
+\]
+A single difference on the weakest axis attains the first bound by comparing that cap to no cap. With equal set sizes at least two indices must differ. Exchanging the two weakest axes while keeping $k-1$ others common attains the second bound.
+\sub{A sharp threshold}
+Suppose the observation error has normalized maximum at most $\varepsilon$. If $2\varepsilon<\Delta$, two templates cannot both explain a reading, by the triangle inequality. At equality, the midpoint of a closest pair is compatible with both. If $\Delta=0$, even exact readings can leave a tie.
+\sub{Count explanations without listing them}
+For each joint, test both settings across all probes. If neither fits, the model is inconsistent. If $m$ caps are forced and $b$ joints allow both choices, there are $2^b$ independent subsets, or $\binom{b}{k-m}$ with exactly $k$ caps. An impossible count gives zero.
+\trail{The \stlink{limit_probe.py}{decoder} tests each reading twice. The count is exact for a fixed calibration and independent error intervals. The tests include all subsets for small problems and a case with $2^{128}$ compatible masks. No hypothesis is chosen to break a tie.}
+
+\page{probe}{11\enspace /\enspace Designing the test}{Why turning the head helps}{Moving a robot's head cannot move either gripper in this model. That independence makes a turned head useful for testing a controller that also tries to return the head to rest.}
+\fig{visibility}{Each cell shows the largest predicted change if this joint alone received the cap. Read along a row and find the smallest entry. A zero makes it impossible to distinguish that placement from no extra cap. The colour scale is logarithmic for positive values.}
+\sub{What 199 reset goals cannot show}
+The 71 lifts leave six axes invisible, including both head joints and the first and third joints of each arm. Adding 128 asymmetric targets reveals the arm axes. Both head joints still start at rest. The controller has no reason to move them for any hand target.
+
+Repeat the library with head angles $0.50$ and $-0.45$ rad. Their posture correction now makes the effect of the limiter visible. This produces 398 candidate probes in total.
+\sub{An upper bound even for unseen hand targets}
+The first head axis has a zero column in $J$. It therefore has zero tracking rate, and the corresponding row of the null-space projector is the matching identity row. At unit posture gain toward zero, its rate before global scaling is either 0 or $-0.50$ rad/s. Global scaling can only decrease its magnitude. Position clipping cannot increase the change from a feasible start.
+\[
+ \Delta\ \leq\ D_{\mathrm{H1}}\ \leq\
+ \frac{0.1\,(0.50-0.20)}{2.617993878}=0.0114591559\ldots
+\]
+\begin{focus}
+\textbf{One paired probe reaches the ceiling.} Rows 299 and 379 each attain this bound to numerical precision. Even unlimited hand targets at these same two starts cannot improve the worst-case separation for the no-cap-or-one-cap task.
+\end{focus}
+\trail{This optimum depends on the stated model, starts, rest posture, gains, limit and travel normalization. Changing the head start, available observations or controller can change the result. \stlink{data/after/probes.csv}{Probe matrix} \enspace / \enspace \stlink{data/after/diagnosis.json}{Scales and predictions}}
+
+\page{reproprobe}{12\enspace /\enspace Replay certificate}{One probe, sixteen explanations}{Probe 299 uses the turned head and bimanual target 29, counting from zero. It distinguishes 15 possible destinations of the limit and a control with the special limit disabled.}
+\sub{The two target poses}
+\small
+\begin{tabularx}{\linewidth}{@{}l*{6}{>{\raggedleft\arraybackslash}X}@{}}
+\toprule
+\textbf{Hand}&$x$&$y$&$z$&$\omega_x$&$\omega_y$&$\omega_z$\\\midrule
+Right&$-0.11725$&$-0.33910$&0.90532&$-1.22341$&1.65040&0.25088\\
+Left&$-0.11821$&0.24461&0.98680&1.31184&1.15582&0.13269\\\bottomrule
+\end{tabularx}
+\sm{World positions in metres and rotation vectors in radians, rounded for reading. The \stlink{data/before/diagnosis.json}{replay record} contains full precision under \ttcode{plans[0].goals}.}%
+\fontsize{11.25}{15.5}\selectfont
+\sub{How to check the answer}
+The first right-arm angle starts at zero. It reaches a \emph{requested} 0.24589 rad in the reference and 0.02000 rad in the original controller. The change is 8.22\% of that joint's travel. The corrected controller leaves this angle alone and limits the lift target to 0.08000 m, from 0.10000 m.
+
+Put each joint in turn into slot 3, reordering posture data with the names. Restore the output to the original order before diagnosis. The original solver matched each of the 15 different misplaced-or-correct templates as predicted. The patched solver always matched the torso. Both produced the unchanged control with the special limit disabled.
+\sub{How to find a probe}
+At a trial separation $t$, let each row cover axes with $d_{rj}\geq t$. Ask if the probe budget covers every axis, or all but one if the active count is known and strictly between 0 and $n$. Search the distinct positive scores by binary search. At each threshold branch on an uncovered axis and try the rows covering it. Include a skip branch if allowed. This is an exact finite set-cover search with exponential worst case. \cites{10,11}
+
+All 79,003 pairs confirm the same optimum. Exhaustive subset searches on small matrices agree with the optimizer in 216 budget and hypothesis settings.
+\begin{focus}
+\textbf{When to trust a match.} For exact calibration, use a normalized error strictly below $\Delta/2\approx0.00572958$ on every reading. This corresponds to about 2.01 mm on the lift. With fixed $q$ and additional calibration error $\eta$, clipping cannot enlarge that error. A sufficient condition is $\Delta_{\rm computed}>2(\varepsilon+\eta)$.
+\end{focus}
+\trail{These checks compare simulated solver positions. They do not identify a hardware fault from a video or noisy motion trace. \stlink{lab/diagnose.py}{Experiment} \enspace / \enspace \stlink{tests/test_limit_probe.py}{Independent tests} \enspace / \enspace \stlink{limit_probe.py}{Search and decoder}}

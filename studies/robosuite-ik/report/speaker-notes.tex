@@ -1,0 +1,102 @@
+% Print two speaker cards per sheet after compiling talk.tex.
+\documentclass[11pt,a4paper]{article}
+\usepackage[top=19mm,bottom=19mm,left=16mm,right=16mm,headheight=15pt,headsep=12pt,footskip=22pt]{geometry}
+\usepackage{graphicx,fontspec,xcolor,hyperref,fancyhdr}
+\setmainfont{Open Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=.88]
+\newfontfamily\display{DejaVu Sans}[LetterSpace=-2]
+\definecolor{ink}{HTML}{102F43}\definecolor{sea}{HTML}{006C64}\definecolor{faint}{HTML}{C2D5DB}
+\definecolor{muted}{HTML}{456273}\definecolor{pale}{HTML}{E4F4F1}
+\hypersetup{colorlinks=true,urlcolor=sea,pdftitle={Speaker notes for Which joint did the robot limit?},pdfauthor={Jerome Johny, with OpenAI Codex assistance}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\color{ink}\small\bfseries JEROME JOHNY\quad\textcolor{sea}{/}\quad SPEAKER NOTES}
+\fancyhead[R]{\small\color{muted}Which joint did the robot limit?}
+\fancyfoot[L]{\small\href{https://github.com/JeromeizromeL/Robot-Human-Interaction/tree/main/studies/robosuite-ik}{Code, data, report and sources}}
+\fancyfoot[R]{{\small\color{muted}Simulation study\quad/\quad \thepage}}
+\renewcommand{\headrule}{\color{faint}\hrule height .6pt}
+\setlength{\parindent}{0pt}
+\newcounter{slideNo}
+\newcommand{\card}[5]{%
+\stepcounter{slideNo}%
+\ifodd\value{slideNo}\ifnum\value{slideNo}>1\clearpage\fi\else\vfill\fi
+\begin{minipage}[t][.478\textheight][t]{\textwidth}
+{\color{sea}\bfseries\small SLIDE \arabic{slideNo}\enspace/\enspace #2\hfill #5\par}\vspace{2.5mm}
+{\color{ink}\display\bfseries\fontsize{17.5}{20.5}\selectfont #1\par}\vspace{3mm}
+\begin{minipage}[t]{.37\linewidth}\vspace{0pt}
+\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{.45pt}
+\fcolorbox{faint}{white}{\includegraphics[page=\arabic{slideNo},width=.99\linewidth]{build/talk.pdf}}
+\end{minipage}\hfill
+\begin{minipage}[t]{.598\linewidth}\vspace{0pt}\raggedright
+{\fontsize{11}{15.3}\selectfont #3\par}
+\end{minipage}\par
+\medskip
+\begingroup\setlength{\fboxsep}{3mm}
+\colorbox{pale}{\begin{minipage}{\dimexpr\linewidth-6mm}\raggedright
+{\fontsize{10.2}{14.1}\selectfont\textbf{\textcolor{sea}{Presenter cue}}\quad#4\par}
+\end{minipage}}\par\endgroup
+\vfill
+{\fontsize{8.3}{10}\selectfont\color{muted}\textbf{Your notes}\quad\textcolor{faint}{\rule{.84\linewidth}{.45pt}}\par}\vspace{4mm}
+{\color{faint}\rule{\linewidth}{.45pt}}\par\vspace{2mm}
+\end{minipage}\par}
+\begin{document}
+\color{ink}\raggedright
+\card{Open with the question}{0:00--0:25}
+{A robot is asked to lift both hands. Its controller has a speed limit for the torso, but the command is more than seven times that setting. How could the limit still be active? Follow the calculation into the wrong joint. Then see how to catch the mistake using only the positions a simulator returns.}
+{Introduce yourself and the setting. Jerome Johny directed this project. OpenAI Codex assisted with research, implementation, simulation and writing. The robot models and simulation software come from robosuite and MuJoCo.}
+{Report pp. 1--2}
+
+\card{Distinguish a request from motion}{0:25--1:05}
+{The cyan dots mark two simulated grip sites. The orange dots are 20 centimetres higher. Inverse kinematics means choosing joint changes that bring the hands towards these goals. At reset, the torso starts at 10 centimetres. Its rate limit is 0.2 metres per second. The original solver requests 1.414. At a tenth of a second per IK integration, that gives a target height of 24.14 centimetres. The intended maximum is 12.}
+{Point to the gap between the markers. This is the explicit TIAGo whole-body IK configuration in robosuite. The standard TIAGo controller is different. No physical robot was tested.}
+{Report p. 3}
+
+\card{Trace the two lists}{1:05--1:40}
+{Start at zero in both lists. The scene has three base joints before the torso, so MuJoCo assigns the torso ID three. The controller's shorter list starts with the torso, making its slot zero. Follow the orange dashed line. A lookup by ID sends the cap to the first right-arm joint. The green line shows how keeping the physical name with its controller slot fixes that part of the problem.}
+{Ask a listener to follow each arrow. For a technical audience, distinguish the two other addresses. MuJoCo's \texttt{jnt\_qposadr} locates a position. \texttt{jnt\_dofadr} locates a velocity and Jacobian column. Ranges use the joint ID.}
+{Report pp. 4--6}
+
+\card{Give the audience a hand calculation}{1:40--2:15}
+{A smaller model isolates the arithmetic. A horizontal arm starts at 20 centimetres and a vertical torso at ten. The free targets are 28 and 16. The torso alone has a two-centimetre step limit. First ask which target must change. The wrong lookup moves the arm only two centimetres. Correcting the slot restricts the torso to 12 and restores the arm target to 28.}
+{The exact rates in torso, arm order are 0.6 and 0.8 m/s before limiting. Run \texttt{python example.py} in the study directory. Its two-slider example has a different starting pose from the minimal issue reproduction.}
+{Report p. 5}
+
+\card{Explain how to catch a silent bug}{2:15--3:00}
+{The numbers attached to joints can change without changing the task. That gives us a test. Shuffle the controlled joints, solve again and put the answer back in the original order. The named commands should match. Five deliberately constructed scenes and every ordering of six joints give 3,600 layouts. A separate reference moves each named joint slightly to check the effect on the hands. The corrected code matched throughout.}
+{The same rate can be below a misplaced cap on some targets. In the 71 vertical TIAGo cases the right-arm error stayed hidden. The 128 additional hand poses revealed it. Never describe the fractions as probabilities in the field.}
+{Report pp. 6--8}
+
+\card{Acknowledge slower tracking}{3:00--3:45}
+{The command becomes a position target. Joints then move according to the simulated dynamics. The original torso peaks at 0.525 metres per second. The corrected one peaks at 0.084, and takes about 350 milliseconds longer to bring the two-hand root-mean-square position error below 25 millimetres. Both end within 18 millimetres. A lower final error can hide a slower approach.}
+{If time allows, play the 27-second video. Point out the difference between the 20 Hz control loop and 500 Hz physics data. Sampling only at control updates misses the corrected peak and shows 0.072 m/s instead.}
+{Report p. 9}
+
+\card{Make the uncertainty tangible}{3:45--4:25}
+{Suppose we can see only next positions. A reference query returns 16 centimetres. With the extra limit the allowed interval runs from eight to 12. If a reading can be wrong by one centimetre the two possible bands are still separate. At two centimetres they touch. A reading of 14 could be either 12 plus two, or 16 minus two. That is why the theorem uses strictly less than half the separation.}
+{A reference means an isolated simulation with the extra limiter omitted. The global cap remains. Never turn off a hardware safety device. Normalizing by each joint's travel lets us compare a metre coordinate with angular coordinates.}
+{Report pp. 10--13 and 18}
+
+\card{Move from a single limit to a group}{4:25--5:05}
+{The GR1 humanoid has three waist joints. Its controller can scale all three by one common factor. To test indexing, deliberately put waist pitch, head roll and right shoulder pitch in the first three slots. The fastest rate is 0.774 radians per second. Multiplying head roll's 0.250 by 0.2 divided by 0.774 gives 0.065. Treating the joints independently gives the wrong prediction.}
+{The standard GR1 ordering is already correct. The test controls which physical joints occupy three suspect slots. It uses a fixed simulated posture and never advances dynamics or evaluates balance.}
+{Report p. 17}
+
+\card{Count the reliable votes}{5:05--5:55}
+{Four queries make every joint informative. Remove one answer and corrupt a second one. Two correct responses remain, so a wrong explanation contradicts at least two readings. The correct explanation can contradict at most one. In general, each axis needs two informative responses per arbitrary error, one per known erasure and one more to break the tie.}
+{For exact calibration, take the fourth-largest normalized signal for each axis and then the smallest across axes. The strict noise radius is half that value. The sharp proof includes no limiter and all singleton groups. If only triples are possible, the same test is sufficient but may be conservative.}
+{Report pp. 18--19}
+
+\card{Explain how to design an experiment}{5:55--6:35}
+{Each column is a joint. Each cross is a missed signal. Read down any column in the top block. At least four of its five cells are filled. Now look below. Instead of picking from a fixed list of existing hand targets, a linear program chooses new hand movements. All four rows cover every joint. Because the head cannot move the hands, its posture correction sets an upper bound on the weakest signal. The new targets reach that bound at this starting pose.}
+{The five-query lower bound assumes distinct queries from this finite library. Repeating a fully informative row would be possible under a different protocol. No global minimum motion or new physical law is claimed.}
+{Report pp. 20--21}
+
+\card{Separate correction from diagnosis}{6:35--7:25}
+{There are 4,960 ways to choose three slots from 32 joints. We use one order per placement. The original solver routes the cap correctly in the usual order, and incorrectly in the other 4,959. The correction restores the waist group every time. The diagnostic asks a separate question. Which group actually received the cap? It can answer correctly even when that group is wrong.}
+{In the offline lesson, select GR1, Mixed joints, then switch between Original and Corrected. Change the damage menu to lose two and replace another. The answer becomes undecided. Explain that the faulty rows were synthesized after 39,800 simulator responses had been recorded.}
+{Report p. 22}
+
+\card{End with a reproducible claim}{7:25--8:00}
+{The practical lesson is to test whether a named command survives a change of representation. The small patch separates joint IDs, state addresses and solver slots. The research tools ask how much we can infer when only outputs are visible. The evidence is open for review. A next experiment would test the same invariant on another controller and look for systematic changes in task performance.}
+{Point to the repository and its pinned revision. Say exactly what has been published and check the latest upstream status before speaking. A patch, a submitted pull request, a merge and independent adoption are different milestones. Never imply that the results established hardware safety.}
+{Report pp. 23--26}
+\end{document}

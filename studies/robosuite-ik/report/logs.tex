@@ -1,0 +1,62 @@
+\page{logcase}{26\enspace /\enspace Appendix A\quad ·\quad Observations}{Can the commands alone tell us?}{Some teams have logs of requested positions and no reference model. If the number of limited joints is known, even an incomplete log can be enough to locate them.}
+\sub{Leave both limits on}
+Record the starting and requested positions for each of 15 TIAGo joints. The controller specification says that one joint gets an extra step limit of 0.02 in its own units. For this experiment, allow each logged command to differ from the true one by at most 0.4\% of that joint's full travel. This allowance is an example for analysis.
+\fig{candidates}{Reading across one row shows which joints could still carry the limit. Each highlighted cell marks one candidate. The number at left counts them. No entire rows are treated as corrupted here.}
+\sub{Why changing the starting posture helps}
+For a 20 cm lift, the original command asks the torso to move about 14.14 cm. That is 12.14 cm beyond its 2 cm step limit. The lift is immediately ruled out, but six other joints move little enough to look limited. After the correction the lift joins that shortlist.
+
+At reset, 71 vertical targets and 128 seeded hand targets reduce the possibilities to three on each version. The two head axes barely move. To distinguish them, repeat the library with the head starting at $0.50$ and $-0.45$ radians. No other starting coordinate changes.
+\begin{focus}
+\textbf{All 398 requests together leave one answer.} The original solver limits the first right-arm joint. The corrected solver limits the lift. A small movement by itself is weak evidence. Movement beyond an interval can rule out a candidate.
+\end{focus}
+\trail{Each query uses the simulated solver. No motion is integrated between queries. \stlink{lab/command_capture.py}{Capture protocol}\enspace /\enspace \stlink{data/commands/before.csv}{Original positions}\enspace /\enspace \stlink{data/commands/after.csv}{Corrected positions}}
+
+\page{logfit}{27\enspace /\enspace Appendix A\quad ·\quad Inference}{When does only one group fit?}{Set a measurement allowance independently of the answer. Find the smallest error at which one explanation becomes possible, then the first error at which another one fits.}
+\sub{A test for an observed log}
+In row $i$, joint $j$ starts at a known $q_{ij}$ in its travel interval $Q_j$. Write $y_{ij}$ for the observed position request. A clean request must be in $Q_j$. A member of a fixed group $S$ of size $k$ must also lie in $[q_{ij}-a_j,q_{ij}+a_j]$, where $a_j$ is its step limit. Scale errors by $L_j>0$, here the joint's travel. Nonmembers have only the travel constraint.
+\[
+ u_i=\max_j\frac{\operatorname{dist}(y_{ij},Q_j)}{L_j},\qquad
+ d_{ij}=\frac{\max(0,\,|y_{ij}-q_{ij}|-a_j)}{L_j},\qquad
+ r_i(S)=\max\!\left(u_i,\max_{j\in S}d_{ij}\right).
+\]
+The intervals intersect at least at the start. Distance to their intersection is the larger of the two distances. Project each coordinate onto its admissible interval. This constructs a clean row attaining the least possible tolerance $r_i(S)$.
+
+Remove known losses first. Allow up to $b$ remaining rows to be arbitrarily wrong. For each group discard the $b$ largest row residuals. The maximum left, or zero if none, is its least tolerance. This discards whole responses together across all joints.
+\sub{Compare different groups}
+Let $t_1,t_2$ be the smallest two tolerances for distinct groups. With allowance $\varepsilon$, exactly one group fits when $t_1\leq\varepsilon<t_2$. A tie leaves no unique interval.
+\fig{fit-interval}{GR1 placement 524, original code. From four simulated responses, remove one, replace another and perturb the remaining two. With $b=1$ and 0.400\% allowance the result is unique.}
+The winning triple contains waist pitch, head roll and right shoulder pitch. A rival substitutes left wrist yaw for waist pitch. Both can ignore the same row. The difference between their required tolerances tells us how much an assumption can change the answer.
+\trail{Run \ttcode{python inspect_log.py} in the study directory. It prints both witnesses, their full computed thresholds and row exclusions. \stlink{data/membership/before-case-524.json}{Input example}\enspace /\enspace \stlink{inspect_log.py}{Reader}\enspace /\enspace \stlink{membership.py}{Estimator}}
+
+\page{logproof}{28\enspace /\enspace Appendix A\quad ·\quad Proof}{A sharp threshold for a clean log}{Before damaging a known clean trace, we can ask how much loss, corruption and measurement error it can withstand. This is a different calculation from fitting observations.}
+\sub{Assumptions and statement}
+Use the interval model on page 28 with $0<k<n$ and exact starts. Fix any feasible clean matrix $x$ and true group $S$. Compute $d_{ij}$ on $x$ in place of $y$. Up to $e$ known rows may be erased and up to $b$ more arbitrarily corrupted. On the remaining rows each observed coordinate may differ by at most $\varepsilon L_j$.
+\begin{focus}
+\caps{Two order statistics}\par
+For every joint, take the $(2b+e+1)$-st \textbf{largest} value in its distance column. Use zero if there are too few rows. Let $\Delta$ be the $(k+1)$-st \textbf{smallest} of these $n$ column scores.\par
+Every permitted observation of $x$ identifies $S$ in the interval model if and only if
+\[
+\boxed{\ 2\varepsilon < \Delta\ } .
+\]
+The $k$ true members have zero scores. This calculation finds the least distinguishable outsider, even if it too has a zero score.
+\end{focus}
+\sub{Why the inequality is sufficient}
+Every distinct group of the same size adds an outsider. For that joint, at least $2b+e+1$ rows are farther than $2\varepsilon$ from the step interval in normalized units. Even after $e$ losses and $b$ corruptions, at least $b+1$ good readings remain farther than $\varepsilon$. The rival cannot discard all of them. The true group still fits.
+\sub{Why equality can defeat any decision rule}
+Suppose $\Delta\leq 2\varepsilon$. Exchange one true member for the weakest outsider. In its column, project the clean requests onto the step intervals. These projections remain inside travel because they lie between the start and the clean request. Keep every other column. The removed member can retain its old values. This constructs a feasible rival history.
+
+At most $2b+e$ rows differ by more than $2\varepsilon$ between histories. Erase up to $e$ of these. Split the remainder into two sets of at most $b$ each. Return one history on the first set, the other on the second and their midpoint on all closer rows. Both histories now explain the same observations. Equality admits the midpoint.\hfill$\square$
+\trail{The argument uses minimum-distance reasoning \cites{10,16}. It is sharp for the stated interval class. A known controller law could rule out the rival history. Use \ttcode{certify} for damaged logs and \ttcode{clean_margin} only on nominal traces.}
+
+\page{logboundary}{29\enspace /\enspace Appendix A\quad ·\quad Counterexample}{Why 90 rows work and 91 can fail}{A guarantee is most informative when someone can reproduce the first failure. Here, the two TIAGo traces reach the same boundary for the same physical reason.}
+In the 398 clean rows for either version, the weakest outsider is the first head joint. It is farther than twice the 0.400\% allowance from its step interval in 181 rows. Every other outsider has at least as many such rows. The result on page 29 requires $2b+e<181$.
+\fig{robust-radius}{The height is $\Delta/2$, expressed as a percentage of each joint's travel. For both solvers, the allowance must be strictly below the curve. With no erasures, the orange point is the first one below 0.400\%.}
+\sub{Build the ambiguous log}
+Make a rival history by moving only the head commands to the nearest point in their step intervals. In the 181 separated rows, take the first 90 values from the rival and keep the following 91 from the original history. Use the midpoint for the other 217. Keep all other joints unchanged.
+
+The same observed log now has a unique solution at $b=90$ and admits the head as a rival at $b=91$. Increasing the budget changes the set of explanations we are willing to accept. Many other logs at $b=91$ could still yield a unique solution.
+\begin{focus}
+\caps{Try it yourself}\par
+Run \ttcode{python audit_commands.py} to verify both histories. In the \stlink{explorer.html}{offline lesson}, select the command log and compare 90 and 91. The slider changes the assumed budget. The underlying simulated trace stays fixed.
+\end{focus}
+\trail{The \stlink{NO_REFERENCE.md}{full derivation} also covers an efficient search with few corruptions. A \stlink{audit_membership.py}{separate audit} identifies 9,950 clean and 119,400 synthetically damaged groups using the captured responses from pages 17--22. Those targets used a reference during design. The 398-row experiment keeps the limits active throughout.}
