@@ -68,3 +68,23 @@ python -m lab.movie --frames runs/film --out runs/replay.mp4
 ```
 
 The camera views come directly from the full recorded MuJoCo positions. The renderer checks both grip sites against the saved RMS error. The movie uses every fourth physics step, playing at one-fifth speed with introductory and concluding holds. The curves include the intervening steps. The additional views at 50 and 710 ms let a viewer inspect the exact peaks.
+
+## 7. Repeat the coupled group study
+
+Start with the supplied outputs. With NumPy installed, the first command identifies a deliberately misplaced group in a recorded GR1 experiment, after one lost and one corrupted response. The second audits every placement against a separate implementation of group rescaling and performs 119,400 perturbation checks. It can take several minutes.
+
+```sh
+python group_example.py
+python audit_groups.py
+```
+
+To regenerate everything from a fresh robosuite checkout, follow step 3 and add `--groups`. Choose a new output folder. The grouped experiment runs 39,800 additional limiter-enabled solver calls on two models. It takes considerably longer than the main experiment. The audit is run automatically, or can be repeated as shown.
+
+```sh
+python reproduce.py --repo runs/source --out runs/with-groups --groups
+python audit_groups.py --data runs/with-groups --groups runs/with-groups/groups
+```
+
+Run `python -m lab.group_view --out runs/gr1-views` in the simulator environment for two GR1 images. The figures show a static model, with the first probe's hand goals in orange and grip sites in cyan. To use a new design, pass `--design runs/with-groups/groups/before/gr1.json`.
+
+The [derivation](GROUPS.md) and [data dictionary](data/README.md) specify the symbol definitions and assumptions. None of these experiments require access to a physical robot.

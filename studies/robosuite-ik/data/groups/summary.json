@@ -1,0 +1,82 @@
+{
+  "library": {
+    "rows": [
+      277,
+      291,
+      299,
+      309,
+      379
+    ],
+    "missed": [
+      [
+        11
+      ],
+      [
+        13
+      ],
+      [],
+      [
+        1
+      ],
+      []
+    ],
+    "margin": 0.011459155902579229,
+    "fully_visible": 2
+  },
+  "before": {
+    "tiago": {
+      "axes": 15,
+      "group": 1,
+      "pairs_per_placement": 4,
+      "placements": 15,
+      "mislabeled_group": 14,
+      "clean_decisions": 15,
+      "stressed_decisions": 180,
+      "differs_from_independent_clip": 0,
+      "worst_normalized_model_error": 2.9936370842571186e-15,
+      "margin": 0.011459155902579229,
+      "radius": 0.005729577951289614
+    },
+    "gr1": {
+      "axes": 32,
+      "group": 3,
+      "pairs_per_placement": 4,
+      "placements": 4960,
+      "mislabeled_group": 4959,
+      "clean_decisions": 4960,
+      "stressed_decisions": 59520,
+      "differs_from_independent_clip": 4956,
+      "worst_normalized_model_error": 7.257923508684572e-16,
+      "margin": 0.009549296585513704,
+      "radius": 0.004774648292756852
+    }
+  },
+  "after": {
+    "tiago": {
+      "axes": 15,
+      "group": 1,
+      "pairs_per_placement": 4,
+      "placements": 15,
+      "mislabeled_group": 0,
+      "clean_decisions": 15,
+      "stressed_decisions": 180,
+      "differs_from_independent_clip": 0,
+      "worst_normalized_model_error": 8.245882507471217e-16,
+      "margin": 0.011459155902579229,
+      "radius": 0.005729577951289614
+    },
+    "gr1": {
+      "axes": 32,
+      "group": 3,
+      "pairs_per_placement": 4,
+      "placements": 4960,
+      "mislabeled_group": 0,
+      "clean_decisions": 4960,
+      "stressed_decisions": 59520,
+      "differs_from_independent_clip": 4960,
+      "worst_normalized_model_error": 3.307539427529112e-16,
+      "margin": 0.009549296585513704,
+      "radius": 0.004774648292756852
+    }
+  }
+}

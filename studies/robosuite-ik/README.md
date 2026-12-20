@@ -30,6 +30,10 @@ Run `python verify.py` with the standard library to recheck the saved evidence. 
 
 These are designed tests, so they do not estimate the rate of failures in real use. The patch can increase one-step tracking error. The separate bounded solver and four-error check explore that trade-off. [Reproduce the study](REPRODUCE.md).
 
+## Find a shared limit with missing or corrupted observations
+
+[Read the derivation](GROUPS.md) or run `python group_example.py` to find three grouped joints on a simulated GR1. Four deliberately chosen hand targets allow one missing answer and one arbitrary bad answer under the stated noise bound. The [audit](audit_groups.py) checks all 4,960 possible groups of three from 32 joints. The original GR1 order already works. Deliberately changing the order exposes the issue.
+
 ## Software
 
 | File | Role |

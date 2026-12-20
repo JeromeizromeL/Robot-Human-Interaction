@@ -11,7 +11,7 @@ BASE = "5ce6643f3092639d08f7b0f90ed1c6a84f50552c"
 PATCH = ROOT / "patches/robosuite-ik.patch"
 
 
-def run(repo, out):
+def run(repo, out, *, groups=False):
     if out.exists():
         raise FileExistsError(f"choose a fresh output directory instead of {out}")
     subprocess.run(["git", "-C", repo, "cat-file", "-e", BASE + "^{commit}"], check=True)
@@ -50,11 +50,43 @@ def run(repo, out):
             subprocess.run(
                 [sys.executable, "-m", "lab.capture", source, out / side], cwd=ROOT, env=env, check=True
             )
+            if groups:
+                print(f"Capturing group placement tests for {side}", flush=True)
+                subprocess.run(
+                    [
+                        sys.executable,
+                        "-m",
+                        "lab.group_capture",
+                        "--side",
+                        side,
+                        "--out",
+                        out / "groups" / side,
+                    ],
+                    cwd=ROOT,
+                    env=env,
+                    check=True,
+                )
         print("Checking the four hand errors on nominal and additional states", flush=True)
         subprocess.run(
             [sys.executable, "-m", "lab.guard", "--out", out / "guard.csv"], cwd=ROOT, env=env, check=True
         )
     subprocess.run([sys.executable, ROOT / "verify.py", out, "--write-summary"], check=True)
+
+    if groups:
+        subprocess.run(
+            [
+                sys.executable,
+                ROOT / "audit_groups.py",
+                "--data",
+                out,
+                "--groups",
+                out / "groups",
+                "--write-summary",
+            ],
+            cwd=ROOT,
+            env=env,
+            check=True,
+        )
 
 
 if __name__ == "__main__":
@@ -63,5 +95,10 @@ if __name__ == "__main__":
         "--repo", type=Path, required=True, help="trusted local clone of ARISE-Initiative/robosuite"
     )
     parser.add_argument("--out", type=Path, required=True, help="new output directory")
+    parser.add_argument(
+        "--groups",
+        action="store_true",
+        help="also capture and audit 39,800 limiter-enabled responses on GR1 and TIAGo",
+    )
     args = parser.parse_args()
-    run(args.repo.resolve(), args.out.resolve())
+    run(args.repo.resolve(), args.out.resolve(), groups=args.groups)

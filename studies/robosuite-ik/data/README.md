@@ -36,3 +36,15 @@ On the original and corrected trajectories, the RMS hand distance first goes bel
 ## Limits of interpretation
 
 The layouts and probes are deliberately constructed. They are correlated observations. These figures cannot estimate a field failure rate. The target poses have kinematic witnesses inside the joint ranges. Self-collision, actuator effort, balance and real-world safety are outside the experiment. No policy was trained and no hardware was operated.
+
+## Coupled limiter captures
+
+[Group study](../GROUPS.md) · [Totals](groups/summary.json) · [Before](groups/before/) · [After](groups/after/)
+
+Each side contains a design JSON and a compressed CSV for each robot. Axis numbers are zero-based, using the physical order in `names`. TIAGo has one slide measured in metres and 14 angles measured in radians. GR1 uses 32 angles. The intervals and rates use seconds. `solver_slots` identifies the intended group and `joint_ids` the positions the original code indexed in the compact rate vector. `bounds` contains lower and upper joint positions. `q` is the fixed start. `frame` records the input frame.
+
+Each design has four `probes`. The `twist` array contains linear and angular rates for the two hand sites in world coordinates. `target` contains two position and rotation-vector goals in the specified frame. `relative_size` is the linear program's normalized size. `reference` gives the output positions without the extra limiter, and `unscaled_rates` supports a separate check of the limiter implementation. The membership estimator uses only starts, reference and test outputs, steps and scales. `visibility` is distance to each allowed interval divided by its joint travel.
+
+To read a compressed table in Python, use `gzip.open(path, "rt", newline="", encoding="utf-8")` and `csv.DictReader`. The space-separated `slots` field lists the physical joints placed at the old numerical indices. It labels the experiment on **both** versions. The corrected code always limits the torso. `probe` runs from 0 to 3 per placement. Columns `y0` through `y14` or `y31` are the returned next positions in restored physical order. Rows contain clean simulation outputs. [The auditor](../audit_groups.py) regenerates the deterministic noise, erasures and corruptions. The records use a fixed gzip timestamp.
+
+Use `python group_example.py` from the parent directory for one corrupted GR1 case or `python audit_groups.py` to recheck the measurements, margin, library design and all membership decisions with NumPy. The main `verify.py` command audits the original study separately.
