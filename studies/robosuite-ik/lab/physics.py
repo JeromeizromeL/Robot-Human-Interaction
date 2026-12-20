@@ -17,12 +17,14 @@ from .reference import action, positions
 from .tiago import TORSO, make_env, rollout
 
 
-def record(env):
+def record(env, *, target=None):
     """Return the 20 Hz policy samples and 500 Hz integration samples."""
     ik = env.robots[0].composite_controller.joint_action_policy
     model, state = ik.full_model, ik.full_model_data
-    goal = action(state, ik.site_names)[:, :3]
-    goal[:, 2] += 0.2
+    if target is None:
+        target = action(state, ik.site_names)
+        target[:, 2] += 0.2
+    goal = target[:, :3]
     scratch = mujoco.MjData(model)
     scratch.mocap_pos[:] = state.mocap_pos
     scratch.mocap_quat[:] = state.mocap_quat
@@ -55,7 +57,7 @@ def record(env):
 
     snapshot()
     with patch.object(env.sim, name, observe):
-        commands = list(rollout(env))
+        commands = list(rollout(env, target=target))
     if len(samples) != 1001:
         raise RuntimeError("expected 1000 integration steps and one initial state")
     for row, s in zip(commands, samples[25::25]):

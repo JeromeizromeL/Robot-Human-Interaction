@@ -1,0 +1,272 @@
+{
+  "all": {
+    "before": {
+      "trials": 199,
+      "commands": 7960,
+      "over_commands": 2035,
+      "over_trials": 180,
+      "max_command": 1.8773978338442476,
+      "max_speed": 0.6331042872961486,
+      "median_peak_speed": 0.3088172393169858,
+      "speed_above_0p2": 132,
+      "sampled_above_0p2": 123,
+      "floor_above_0p2": 126,
+      "median_rms_m": 0.06630969075764745,
+      "median_final_m": 0.019513805138917265,
+      "median_final_rad": 0.032032855983638635,
+      "entered_25mm": 137,
+      "last_100ms_below_25mm": 115,
+      "forced_undercount": 102,
+      "max_jump": 0.07196238159447389,
+      "worst_unseen": 0.04762723806854541,
+      "peak_undercount": 194,
+      "worst_undercount": 0.06645566252632162
+    },
+    "after": {
+      "trials": 199,
+      "commands": 7960,
+      "over_commands": 0,
+      "over_trials": 0,
+      "max_command": 0.20000000000000004,
+      "max_speed": 0.08724562129108784,
+      "median_peak_speed": 0.08440001243517475,
+      "speed_above_0p2": 0,
+      "sampled_above_0p2": 0,
+      "floor_above_0p2": 0,
+      "median_rms_m": 0.06881166099005465,
+      "median_final_m": 0.014781209203495233,
+      "median_final_rad": 0.00843287590710366,
+      "entered_25mm": 153,
+      "last_100ms_below_25mm": 132,
+      "forced_undercount": 199,
+      "max_jump": 0.042753159266105026,
+      "worst_unseen": 0.009050336323869437,
+      "peak_undercount": 199,
+      "worst_undercount": 0.015151359330086447
+    },
+    "differences": {
+      "peak_command": {
+        "lower": 183,
+        "tied": 11,
+        "higher": 5,
+        "median_change": -0.5526346435012808,
+        "min_change": -1.6773978338442477,
+        "max_change": 0.1214743274388832
+      },
+      "peak_speed": {
+        "lower": 184,
+        "tied": 9,
+        "higher": 6,
+        "median_change": -0.22372812784327795,
+        "min_change": -0.5486992885296916,
+        "max_change": 0.05385371689504535
+      },
+      "rms_m": {
+        "lower": 73,
+        "tied": 8,
+        "higher": 118,
+        "median_change": 0.002343714827360028,
+        "min_change": -0.09897746277501586,
+        "max_change": 0.03808014290771246
+      },
+      "final_m": {
+        "lower": 128,
+        "tied": 8,
+        "higher": 63,
+        "median_change": -0.00023834684175626946,
+        "min_change": -0.1470452351823303,
+        "max_change": 0.009186349100933688
+      },
+      "final_rad": {
+        "lower": 162,
+        "tied": 8,
+        "higher": 29,
+        "median_change": -0.0013632152471060727,
+        "min_change": -0.31215956275506584,
+        "max_change": 0.007256185900257055
+      }
+    },
+    "both_terminal": 112,
+    "lower_speed_higher_rms": 117
+  },
+  "vertical": {
+    "before": {
+      "trials": 71,
+      "commands": 2840,
+      "over_commands": 785,
+      "over_trials": 63,
+      "max_command": 1.8773978338442476,
+      "max_speed": 0.6331042872961486,
+      "median_peak_speed": 0.3386877030923744,
+      "speed_above_0p2": 50,
+      "sampled_above_0p2": 47,
+      "floor_above_0p2": 48,
+      "median_rms_m": 0.03144588409214843,
+      "median_final_m": 0.009830822568773797,
+      "median_final_rad": 0.0004542627694579331,
+      "entered_25mm": 64,
+      "last_100ms_below_25mm": 57,
+      "forced_undercount": 33,
+      "max_jump": 0.07196238159447389,
+      "worst_unseen": 0.04762723806854541,
+      "peak_undercount": 68,
+      "worst_undercount": 0.06606887377735704
+    },
+    "after": {
+      "trials": 71,
+      "commands": 2840,
+      "over_commands": 0,
+      "over_trials": 0,
+      "max_command": 0.20000000000000004,
+      "max_speed": 0.08724562129108784,
+      "median_peak_speed": 0.08415787983378503,
+      "speed_above_0p2": 0,
+      "sampled_above_0p2": 0,
+      "floor_above_0p2": 0,
+      "median_rms_m": 0.04553152573211443,
+      "median_final_m": 0.010193857130058569,
+      "median_final_rad": 0.00045485498626091726,
+      "entered_25mm": 57,
+      "last_100ms_below_25mm": 57,
+      "forced_undercount": 71,
+      "max_jump": 0.038748853985702846,
+      "worst_unseen": 0.008058629276920803,
+      "peak_undercount": 71,
+      "worst_undercount": 0.015151359330086447
+    },
+    "differences": {
+      "peak_command": {
+        "lower": 63,
+        "tied": 8,
+        "higher": 0,
+        "median_change": -0.6115292696038791,
+        "min_change": -1.6773978338442477,
+        "max_change": 0.0
+      },
+      "peak_speed": {
+        "lower": 63,
+        "tied": 8,
+        "higher": 0,
+        "median_change": -0.25145892127651737,
+        "min_change": -0.5486992885296916,
+        "max_change": 0.0
+      },
+      "rms_m": {
+        "lower": 2,
+        "tied": 8,
+        "higher": 61,
+        "median_change": 0.01497526602211325,
+        "min_change": -0.0006414753282722304,
+        "max_change": 0.03808014290771246
+      },
+      "final_m": {
+        "lower": 36,
+        "tied": 8,
+        "higher": 27,
+        "median_change": -6.003243491814253e-07,
+        "min_change": -0.0025483187283561366,
+        "max_change": 0.007716989378214342
+      },
+      "final_rad": {
+        "lower": 57,
+        "tied": 8,
+        "higher": 6,
+        "median_change": -0.0002361638934936454,
+        "min_change": -0.0066698772284874,
+        "max_change": 6.050695160852179e-06
+      }
+    },
+    "both_terminal": 56,
+    "lower_speed_higher_rms": 61
+  },
+  "pose": {
+    "before": {
+      "trials": 128,
+      "commands": 5120,
+      "over_commands": 1250,
+      "over_trials": 117,
+      "max_command": 1.7679383952773153,
+      "max_speed": 0.6169609245760279,
+      "median_peak_speed": 0.28616651958429634,
+      "speed_above_0p2": 82,
+      "sampled_above_0p2": 76,
+      "floor_above_0p2": 78,
+      "median_rms_m": 0.08369604634346173,
+      "median_final_m": 0.02759736876592942,
+      "median_final_rad": 0.0636004169222516,
+      "entered_25mm": 73,
+      "last_100ms_below_25mm": 58,
+      "forced_undercount": 69,
+      "max_jump": 0.07144046083224048,
+      "worst_unseen": 0.04616751922739315,
+      "peak_undercount": 126,
+      "worst_undercount": 0.06645566252632162
+    },
+    "after": {
+      "trials": 128,
+      "commands": 5120,
+      "over_commands": 0,
+      "over_trials": 0,
+      "max_command": 0.20000000000000004,
+      "max_speed": 0.08680386772669371,
+      "median_peak_speed": 0.0845274564203173,
+      "speed_above_0p2": 0,
+      "sampled_above_0p2": 0,
+      "floor_above_0p2": 0,
+      "median_rms_m": 0.07813797235890224,
+      "median_final_m": 0.016967463796583267,
+      "median_final_rad": 0.023730374937351188,
+      "entered_25mm": 96,
+      "last_100ms_below_25mm": 75,
+      "forced_undercount": 128,
+      "max_jump": 0.042753159266105026,
+      "worst_unseen": 0.009050336323869437,
+      "peak_undercount": 128,
+      "worst_undercount": 0.01444997493915054
+    },
+    "differences": {
+      "peak_command": {
+        "lower": 120,
+        "tied": 3,
+        "higher": 5,
+        "median_change": -0.4867378612455935,
+        "min_change": -1.5679383952773154,
+        "max_change": 0.1214743274388832
+      },
+      "peak_speed": {
+        "lower": 121,
+        "tied": 1,
+        "higher": 6,
+        "median_change": -0.20068417201348263,
+        "min_change": -0.5326372982072087,
+        "max_change": 0.05385371689504535
+      },
+      "rms_m": {
+        "lower": 71,
+        "tied": 0,
+        "higher": 57,
+        "median_change": -0.0012779703270065588,
+        "min_change": -0.09897746277501586,
+        "max_change": 0.03132656688113834
+      },
+      "final_m": {
+        "lower": 92,
+        "tied": 0,
+        "higher": 36,
+        "median_change": -0.0011904114047126112,
+        "min_change": -0.1470452351823303,
+        "max_change": 0.009186349100933688
+      },
+      "final_rad": {
+        "lower": 105,
+        "tied": 0,
+        "higher": 23,
+        "median_change": -0.0050554479266577135,
+        "min_change": -0.31215956275506584,
+        "max_change": 0.007256185900257055
+      }
+    },
+    "both_terminal": 56,
+    "lower_speed_higher_rms": 56
+  }
+}

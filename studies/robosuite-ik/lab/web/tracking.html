@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>199 reaches · TIAGo tracking study · Jerome Johny</title>
+<style><!--STYLE--></style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><div><span class="mark" aria-hidden="true">JJ</span>Jerome Johny</div><span>Robotics &nbsp; / &nbsp; TIAGo in simulation</span></div>
+    <p class="eyebrow">Closed-loop experiment · 500 Hz</p>
+    <h1>What happens after the first command?</h1>
+    <p class="deck">Follow both hands for two seconds. Compare a torso limit applied to the wrong joint with the same limit applied to the lift. Each pair starts at rest and tracks the same goal.</p>
+    <div class="totals">
+      <div><b>199</b><span>paired hand targets</span></div>
+      <div><b id="avoided">—</b><span>over-limit IK requests, original to corrected</span></div>
+      <div><b id="cost">—</b><span>lower peak speed with higher tracking error</span></div>
+    </div>
+  </div>
+</header>
+<noscript>Please enable JavaScript for the graphs. The technical report and tables also contain the results.</noscript>
+<main class="wrap">
+  <section class="panel" aria-labelledby="case-title">
+    <div class="head">
+      <div>
+        <p class="tag">01 &nbsp; / &nbsp; Choose a reach</p>
+        <h2 id="case-title">The illustrated lift</h2>
+      </div>
+      <div class="chooser">
+        <label for="trial">Target pair</label>
+        <div class="selectrow"><button id="prev" aria-label="Previous target">Prev</button><select id="trial"></select><button id="next" aria-label="Next target">Next</button></div>
+      </div>
+    </div>
+    <div class="chips" role="group" aria-label="Suggested examples">
+      <button data-case="60">Lift 200 mm</button><button data-case="20">Hold still</button>
+      <button data-case="0">Lower 100 mm</button><button data-case="71">First varied pose</button>
+      <button id="miss">Largest missed peak</button>
+    </div>
+    <p id="scenario" class="muted"></p>
+    <div class="chartbar">
+      <div class="legend"><span class="before">Original</span><span class="after">Corrected</span></div>
+      <label class="toggle"><input type="checkbox" id="samples" checked> Mark 20 Hz readings</label>
+    </div>
+    <div class="plots">
+      <figure>
+        <h3>Torso speed <small>m/s</small></h3>
+        <svg id="speed" viewBox="0 0 500 254" role="img" aria-label="Absolute torso speed during the reach"></svg>
+        <figcaption id="speedNow"></figcaption>
+      </figure>
+      <figure>
+        <h3>Hand position error <small>mm</small></h3>
+        <svg id="error" viewBox="0 0 500 254" role="img" aria-label="Root mean square of both hands' distances from the targets"></svg>
+        <figcaption id="errorNow"></figcaption>
+      </figure>
+    </div>
+    <div class="control">
+      <div><label for="time">Simulation time</label><output id="clock" for="time"></output></div>
+      <input id="time" type="range" min="0" max="1000" step="1" value="355">
+      <div class="chips">
+        <button id="minus" aria-label="Go back two milliseconds">−2 ms</button>
+        <button id="plus" aria-label="Advance two milliseconds">+2 ms</button>
+        <button id="peakA">Original peak</button><button id="peakB">Corrected peak</button><button id="end">End</button>
+      </div>
+    </div>
+    <p id="finding" class="callout" aria-live="polite"></p>
+    <p class="note">Place the cursor with the slider or select a time on either chart. A dot in the trace is a controller reading every 50 ms. The curves include every 2 ms step. Short dashes on the hand plot mark 25 mm.</p>
+  </section>
+  <section class="panel" aria-labelledby="numbers">
+    <p class="tag">02 &nbsp; / &nbsp; Read the selected trial</p>
+    <h2 id="numbers">What did the controller see?</h2>
+    <table>
+      <thead><tr><th scope="col">Measurement</th><th scope="col">Original</th><th scope="col">Corrected</th></tr></thead>
+      <tbody id="outcomes"></tbody>
+    </table>
+    <p id="missed" class="callout"></p>
+    <details open>
+      <summary>How to interpret the measurements</summary>
+      <p>The first two rows describe IK rate requests. The other speed rows describe simulated movement. A configured IK rate of 0.200 m/s bounds the solver request. Actuator response, integration and contacts can affect the motion separately.</p>
+      <p>For each 50 ms gap, divide the signed torso displacement by 0.002 s. Subtract the last signed velocity. Divide by 24. This is the mean of the unobserved velocities. Its magnitude sets a lower bound on their peak. Take the largest of those bounds and the recorded speeds. The rule relies on exact position increments in this simulation.</p>
+      <p>At each step the hand position error is the root mean square (RMS) of the two distances to the goal. The two-second error combines all 1,001 instants. The 100 ms test needs all 51 final readings strictly below 25 mm. These are position tests. They do not assess grasp, collision avoidance or orientation.</p>
+    </details>
+  </section>
+  <section class="panel" aria-labelledby="compare">
+    <p class="tag">03 &nbsp; / &nbsp; Compare groups</p>
+    <div class="head"><h2 id="compare">Does it generalize?</h2>
+      <div class="chooser"><label for="group">Target set</label><select id="group"><option value="all">All 199 targets</option><option value="vertical">71 vertical reaches</option><option value="pose">128 varied poses</option></select></div>
+    </div>
+    <div id="comparison" aria-live="polite"></div>
+    <p class="note">These designed cases reuse a single robot and starting posture. They measure behavior within this test library. They cannot estimate a real-world incident rate.</p>
+  </section>
+</main>
+<footer class="wrap">
+  <strong>Jerome Johny · robosuite and MuJoCo</strong>
+  <p>Project direction by Jerome Johny. OpenAI Codex assisted with investigation, code, experiments and writing. The TIAGo model and controller come from robosuite. No physical robot was operated.</p>
+  <p>All charts work offline. For compact storage, the plotted values are rounded to 0.00005 m/s or 0.05 mm. The tables and decisions use the original numerical records. The following links open GitHub.</p>
+  <p><a href="https://github.com/JeromeizromeL/Robot-Human-Interaction/tree/main/studies/robosuite-ik">Code and data</a>
+  <a href="https://github.com/JeromeizromeL/Robot-Human-Interaction/blob/main/studies/robosuite-ik/PEAKS.md">Peak derivation</a>
+  <a href="https://github.com/JeromeizromeL/Robot-Human-Interaction/blob/main/studies/robosuite-ik/report/jerome-johny-robosuite-ik.pdf">Report</a></p>
+</footer>
+<script id="trackingData" type="application/json"><!--DATA--></script>
+<script><!--SCRIPT--></script>
+</body>
+</html>

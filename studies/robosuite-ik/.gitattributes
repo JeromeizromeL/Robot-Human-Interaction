@@ -1,5 +1,6 @@
 # Keep the generated page readable as a download. Review the sources in lab/web.
 explorer.html linguist-generated=true -diff
+/tracking.html linguist-generated=true -diff
 data/**/*.csv text eol=lf linguist-generated=true
 data/**/*.csv.gz binary
 data/**/*.json text eol=lf linguist-generated=true

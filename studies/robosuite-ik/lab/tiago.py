@@ -191,14 +191,15 @@ def measure(env):
     return rows, details
 
 
-def rollout(env, steps=40):
-    """Hold both hands 20 cm higher for two simulated seconds at 20 Hz."""
+def rollout(env, steps=40, *, target=None):
+    """Track a fixed pair of hand poses at 20 Hz, by default a 20 cm lift."""
     ctrl = env.robots[0].composite_controller
     ik = ctrl.joint_action_policy
     model, data = ik.full_model, ik.full_model_data
     idx = ik.joint_names.index(TORSO)
-    target = action(data, ik.site_names)
-    target[:, 2] += 0.2
+    if target is None:
+        target = action(data, ik.site_names)
+        target[:, 2] += 0.2
     u = np.zeros(env.action_dim)
     u[: ik.control_dim] = target.ravel()
     probe = mujoco.MjData(model)

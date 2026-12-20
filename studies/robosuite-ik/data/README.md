@@ -64,3 +64,20 @@ The summary uses zero-based indices for slots and rows. For the clip-only test `
 The two files contain inputs to `inspect_log.py`. They use a known group size of three. Each starts with four limited measurements from the grouped study. The [test harness](../audit_membership.py) removes one, adds deterministic perturbations up to 0.0039 of each travel to good rows and fabricates a row that suggests a disjoint group. Inference sees no reference outputs, placement labels or target twists. The synthetic damage is an experimental assumption. The raw [grouped records](groups/) remain unmodified.
 
 A decision's lower endpoint is the first error tolerance admitting any group. The upper endpoint is the first admitting a second, distinct group. A recorded tolerance exactly at the upper endpoint permits both. All reported errors are fractions of travel unless the label includes a percent sign.
+
+## Feedback trajectories
+
+[Motion study](../MOTION.md) · [Data audit](../audit_motion.py) · [Whole collection](motion/) · [Summary tables](motion/summary.json) · [Per-trial values](motion/trials.json)
+
+Each of the 199 initial hand targets is held for two seconds. The data contain 398 independent simulation runs. Experiments share the same model, initial state and target library, so they are paired and statistically dependent. Each record has a zero-based `trial`, `kind` and `case` in the order of its side's `goals.csv`.
+
+| Compressed file | Rows excluding header | Meaning |
+| --- | ---: | --- |
+| [Original controller](motion/before-policy.csv.gz) and [corrected controller](motion/after-policy.csv.gz) | 7,960 each | 40 updates per trial. `step` starts at one. `torso_command` is the solver velocity in m/s. `torso_goal` is the requested position after clipping to travel. `torso_before`, `torso_after` and `torso_qvel` are the starting height, final height and final signed velocity of each control interval. `error_m` and `error_rad` are the end-of-interval RMS hand distance and rotation error. |
+| [Original motion](motion/before-motion.csv.gz) and [corrected motion](motion/after-motion.csv.gz) | 199,199 each | `tick` runs from 0 through 1,000 per trial. Multiply by 0.002 for seconds. `torso` is height in metres, `velocity` signed m/s and `error_m` RMS hand position error in metres. |
+
+Read the files with `gzip.open(path, "rt", encoding="utf-8", newline="")` and `csv.DictReader`. The viewer uses number 1 for the first varied pose, which is `kind=pose`, `case=0` and `trial=71` in the CSV files.
+
+The per-trial summaries include the absolute 500 Hz `peak_speed`, speed sampled at 20 Hz (`sampled_peak`), `inferred_floor` from position increments and endpoints, and `max_jump`, the largest absolute change in signed lift velocity in one 2 ms step. A peak's tick is its first maximizer. `first_below_tick` is null if the RMS hand distance never fell strictly below 25 mm. `terminal_100ms` requires 51 consecutive in-band readings ending at tick 1,000.
+
+In the group summary, differences are corrected minus original within a pair. A median change uses these paired differences. It can differ from the difference between separately calculated medians. `forced_undercount` counts peak underestimates that the low-rate record alone proves under the checked integration rule. `peak_undercount` uses the complete record. The 0.2 m/s line for physical motion is a numerical comparison to the command setting. This study establishes no hardware speed threshold.
