@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.optimize import lsq_linear
 
-from bounded_ik import solve, step_bounds
+from bounded_ik import guarded_step, solve, step_bounds
 
 
 def test_prismatic_pair_and_damping():
@@ -111,3 +111,30 @@ def test_invalid_data_and_budget():
         solve([[1]], [0, 1], [0], [1], damping=1)
     with pytest.raises(RuntimeError, match="budget"):
         solve([[1, 1]], [1], [-1, -1], [0.1, 0.4], damping=1.0, max_iterations=1)
+
+
+def test_guarded_step_and_fallback():
+    # First criterion always prefers moving to 1. The second prefers 0.3.
+    q, e, t = guarded_step([0], [1], lambda v: [abs(1 - v[0]), abs(v[0] - 0.3)])
+    np.testing.assert_allclose(q, [0.5])
+    np.testing.assert_allclose(e, [0.5, 0.2])
+    assert t == 0.5
+    q, e, t = guarded_step([0], [1], lambda v: [v[0], 1 - v[0]])
+    np.testing.assert_array_equal(q, [0])
+    np.testing.assert_array_equal(e, [0, 1])
+    assert t == 0
+    with pytest.raises(ValueError):
+        guarded_step([1], [2], lambda v: [np.nan])
+
+
+def test_guarded_step_handles_reused_error_storage():
+    shared = np.zeros(2)
+
+    def evaluate(x):
+        shared[:] = 1.0 - x[0]
+        return shared
+
+    q, e, t = guarded_step([0.0], [1.0], evaluate)
+    np.testing.assert_array_equal(q, [1])
+    assert t == 1.0
+    assert np.all(e == 0)

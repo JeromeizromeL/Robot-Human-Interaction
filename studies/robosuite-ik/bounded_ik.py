@@ -130,3 +130,40 @@ def solve(jacobian, twist, lower, upper, *, damping, center=None, tolerance=1e-1
             raise RuntimeError("nonfinite objective or gap")
         return Solution(x, float(value), float(gap), float(error), iteration)
     raise RuntimeError("active-set iteration budget exhausted")
+
+
+def guarded_step(baseline, proposal, evaluate, *, trials=6):
+    """Accept the longest tested segment step improving all tracked errors.
+
+    Both endpoints must already satisfy the same convex joint constraints.
+    evaluate(q) must return a deterministic finite vector of nonnegative
+    errors, one per criterion. Every accepted trial weakly improves every
+    criterion and strictly improves at least one by more than 1e-10 in its
+    input units. Fall back to the baseline when no such step was found.
+
+    The check concerns only the predicted endpoint and its supplied metrics.
+    It does not test a trajectory for collisions, forces or tracking stability.
+    """
+    start = np.asarray(baseline, dtype=float)
+    if start.ndim != 1 or not start.size or not np.isfinite(start).all():
+        raise ValueError("baseline must be a nonempty finite vector")
+    end = _vector(proposal, "proposal", start.size)
+    if not isinstance(trials, int) or trials < 1:
+        raise ValueError("trials must be a positive integer")
+
+    def errors(x):
+        value = np.array(evaluate(x.copy()), dtype=float, copy=True)
+        if value.ndim != 1 or not value.size or not np.isfinite(value).all() or np.any(value < 0):
+            raise ValueError("evaluate must produce a nonempty finite nonnegative error vector")
+        return value
+
+    limits = errors(start)
+    for k in range(trials):
+        fraction = 0.5**k
+        point = (1 - fraction) * start + fraction * end
+        current = errors(point)
+        if current.shape != limits.shape:
+            raise ValueError("inconsistent error vector shape")
+        if np.all(current <= limits) and np.any(current < limits - 1e-10):
+            return point, current, fraction
+    return start.copy(), limits, 0.0

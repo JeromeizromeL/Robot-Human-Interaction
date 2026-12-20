@@ -1,4 +1,4 @@
-"""Locate a single misrouted rate limiter from paired simulator queries.
+"""Locate misrouted scalar rate limiters from paired simulator queries.
 
 Run only against a resettable simulator or an offline function. This module
 never writes to a device, changes a limit or calls a robot controller.
@@ -10,6 +10,7 @@ the assumptions needed for bounded-error identification.
 
 from dataclasses import dataclass
 from functools import lru_cache
+from math import comb
 
 import numpy as np
 
@@ -61,7 +62,12 @@ def visibility(position, reference, max_step, scale):
 
 
 def separation(scores, *, include_disabled=True):
-    """Minimum distance between different hypotheses, including ties."""
+    """Minimum pairwise distance for single or independent limiters.
+
+    Include the disabled hypothesis for none-or-one and unrestricted
+    independent subsets. Exclude it for any known count 0 < k < n.
+    Coupled group rescaling with more than one axis is outside this model.
+    """
     scores = _matrix(scores, "scores")
     if np.any(scores < 0):
         raise ValueError("scores cannot be negative")
@@ -146,3 +152,59 @@ def design(scores, budget, *, include_disabled=True):
             left = mid + 1
     margin = separation(scores[list(chosen)], include_disabled=include_disabled)
     return Plan(tuple(sorted(chosen)), margin)
+
+
+@dataclass(frozen=True)
+class Diagnosis:
+    """Indices shared by all possible explanations, plus their exact count.
+
+    A count of zero indicates data inconsistent with the specified model.
+    Otherwise choose any subset of the uncertain coordinates, respecting
+    the remaining count if an exact cardinality was given.
+    """
+
+    count: int
+    limited: tuple = ()
+    unlimited: tuple = ()
+    uncertain: tuple = ()
+    remaining: int | None = None
+
+
+def decode(position, reference, observed, max_step, scale, *, error, count=None):
+    """Find all compatible independent limiter subsets in O(probes × axes).
+
+    error is a nonnegative normalized bound per reading, accounting for
+    any reference error as well. The returned set is exact for a fixed
+    reference and box-bounded observations. With uncertain calibration it
+    is conservative. No coupled group scaling is assumed after clipping.
+    """
+    q = _matrix(position, "position")
+    ref = _matrix(reference, "reference")
+    obs = _matrix(observed, "observed")
+    if not (q.shape == ref.shape == obs.shape):
+        raise ValueError("position, reference and observed shapes must match")
+    n = q.shape[1]
+    if count is not None and (not isinstance(count, (int, np.integer)) or not 0 <= count <= n):
+        raise ValueError("count must be an integer between 0 and the number of axes")
+    if not np.isfinite(error) or error < 0:
+        raise ValueError("error must be nonnegative and finite")
+    h = _positive(max_step, n, "max_step")
+    units = _positive(scale, n, "scale")
+    inactive = (np.abs(obs - ref) / units).max(axis=0) <= error
+    active = (np.abs(obs - np.clip(ref, q - h, q + h)) / units).max(axis=0) <= error
+    if not np.all(active | inactive):
+        return Diagnosis(0)
+
+    yes = tuple(np.flatnonzero(~inactive).tolist())
+    no = tuple(np.flatnonzero(~active).tolist())
+    both = tuple(np.flatnonzero(active & inactive).tolist())
+    if count is None:
+        return Diagnosis(2 ** len(both), yes, no, both)
+    left = int(count) - len(yes)
+    if left < 0 or left > len(both):
+        return Diagnosis(0)
+    if left == 0:
+        return Diagnosis(1, yes, tuple(sorted(no + both)), (), 0)
+    if left == len(both):
+        return Diagnosis(1, tuple(sorted(yes + both)), no, (), 0)
+    return Diagnosis(comb(len(both), left), yes, no, both, left)

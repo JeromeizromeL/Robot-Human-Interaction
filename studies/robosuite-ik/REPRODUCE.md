@@ -1,0 +1,58 @@
+# Reproduce and review
+
+Work in this directory (`studies/robosuite-ik`). All experiments are offline simulations. Running them against a physical robot or overriding a hardware limiter is outside the protocol.
+
+## 1. Audit the supplied measurements
+
+With Python 3.10 or newer, run the checks without installing any packages.
+
+```sh
+python verify.py
+```
+
+The script checks the recorded solver hashes, all 720 permutations per scene, 199 controller targets, 40 simulation samples, probe compatibility, the analytic bound and the recorded endpoint decisions. This audit recomputes statistics from saved data. The independent simulation replay below regenerates the data.
+
+## 2. Test the reusable tools
+
+Create an isolated Python environment and run the example, then the mathematical and regression checks. These require no MuJoCo installation.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install numpy scipy pytest
+python example.py
+python -m pytest -q tests
+```
+
+On Windows, use `.venv\Scripts\Activate.ps1` in PowerShell to activate the environment. Use Linux for the full headless run below. Sampling uses fixed seeds. The optimizer tests include face enumeration, a numerical comparison against SciPy BVLS and a permutation check. The diagnostic tests include direct hypothesis enumeration, exact subset design, noisy observations and an intentionally ambiguous midpoint.
+
+## 3. Rebuild the complete study
+
+Use Git and a fresh Python 3.10 virtual environment on Linux with Mesa EGL. Depending on your distribution, installing upstream's input device dependencies may require a compiler and Linux input headers. Allow a few gigabytes for the checkout, packages, temporary clone and model assets.
+
+```sh
+mkdir -p runs
+git init -q runs/source
+git -C runs/source remote add origin https://github.com/ARISE-Initiative/robosuite.git
+git -C runs/source fetch --depth=1 origin 5ce6643f3092639d08f7b0f90ed1c6a84f50552c
+git -C runs/source switch --detach FETCH_HEAD
+python -m pip install -r requirements.txt -e runs/source
+export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl NUMBA_DISABLE_JIT=1
+python reproduce.py --repo runs/source --out runs/check-01
+python verify.py runs/check-01
+```
+
+`reproduce.py` requires the pinned commit in a trusted local clone and a **new** output path. It makes a temporary clone, records the baseline, checks and applies the exported patch, runs the seven focused upstream tests, then starts a fresh Python process for the correction. It also checks the guarded step on the patched simulation. It leaves the supplied checkout unchanged. Git may warn that it cannot use its local copy shortcut with a shallow repository. The usual Git transfer still works. MuJoCo 3.9.0 on Python 3.12 was also exercised with NumPy 1.26.4 and SciPy 1.17.1.
+
+The diagnostic is deliberately constructed from paired queries to a resettable software model. A separate solver instance has only its extra torso cap disabled. The global cap remains. The estimator reads the two returned position vectors and the starting positions. The reference comparison for the IK solver additionally uses its measured task twist. See the [data dictionary](data/README.md).
+
+## 4. Inspect or test the upstream patch alone
+
+Follow the [patch instructions](patches/README.md) in a disposable checkout. For the full upstream suite, install upstream's optional test dependencies, including `gymnasium`, `h5py`, `hidapi`, `usd-core` and `mink==0.0.5`. Run `python -m pytest` from the robosuite root. Upstream's CI omits the optional external robot model package. Rendering and large robot combinations can take substantially longer than the focused tests.
+
+## 5. Interpret failures
+
+- A missing hash or a source checksum mismatch can mean the wrong robosuite revision or import path was used.
+- A `ValueError` for a controlled ball or free joint is intentional. The scalar solver cannot directly integrate a quaternion as one coordinate.
+- Check the primary [version record](data/after/versions.json) before comparing exact floating point values. Expect small differences in dynamics across versions. Avoid relying on exact equality of simulated velocities.
+- If you only need to inspect the evidence, the committed tables and standard-library verifier are enough.

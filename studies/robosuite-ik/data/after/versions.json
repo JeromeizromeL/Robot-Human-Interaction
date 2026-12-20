@@ -1,0 +1,10 @@
+{
+  "python": "3.10.22",
+  "system": "Linux",
+  "architecture": "x86_64",
+  "numpy": "1.26.4",
+  "scipy": "1.15.3",
+  "mujoco": "3.3.7",
+  "robosuite": "1.5.2",
+  "solver_sha256": "ce762383d2b86859925c951d502068bdf6a1a2db40474375744f580ccc2d29bf"
+}

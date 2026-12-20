@@ -5,7 +5,7 @@ from itertools import combinations
 import numpy as np
 import pytest
 
-from limit_probe import design, distances, separation, templates, visibility
+from limit_probe import decode, design, distances, separation, templates, visibility
 
 
 def pairwise(catalog, scale):
@@ -80,3 +80,56 @@ def test_reject_invalid():
         distances([[0]], [[[np.nan]]], [1])
     with pytest.raises(ValueError):
         templates([[0, 0]], [[1]], [1])
+
+
+def test_independent_masks_and_fixed_count_separation():
+    rng = np.random.default_rng(99342)
+    for n in range(2, 8):
+        q = rng.normal(size=(3, n))
+        scale = rng.uniform(0.1, 2, n)
+        reference = q + rng.normal(size=q.shape)
+        cap = rng.uniform(0.2, 0.8, n)
+        capped = np.clip(reference, q - cap, q + cap)
+        scores = visibility(q, reference, cap, scale)
+        masks = [mask for k in range(n + 1) for mask in combinations(range(n), k)]
+        ys = {}
+        for mask in masks:
+            y = reference.copy()
+            y[:, list(mask)] = capped[:, list(mask)]
+            ys[mask] = y
+        assert pairwise(list(ys.values()), scale) == pytest.approx(separation(scores))
+        for k in range(1, n):
+            subset = [y for mask, y in ys.items() if len(mask) == k]
+            assert pairwise(subset, scale) == pytest.approx(separation(scores, include_disabled=False))
+
+        for _ in range(10):
+            observed = ys[masks[rng.integers(len(masks))]] + rng.normal(size=q.shape) * 0.05
+            epsilon = rng.uniform(0, 1.0)
+            for k in [None, *range(n + 1)]:
+                actual = decode(q, reference, observed, cap, scale, error=epsilon, count=k)
+                wanted = [
+                    mask
+                    for mask, y in ys.items()
+                    if (k is None or len(mask) == k) and np.max(np.abs(y - observed) / scale) <= epsilon
+                ]
+                assert actual.count == len(wanted)
+                if wanted:
+                    fixed_on = set.intersection(*(set(item) for item in wanted))
+                    fixed_off = set(range(n)) - set.union(*(set(item) for item in wanted))
+                    assert set(actual.limited) == fixed_on
+                    assert set(actual.unlimited) == fixed_off
+                    assert set(actual.uncertain) == set(range(n)) - fixed_on - fixed_off
+
+
+def test_ambiguous_inconsistent_and_many_axes():
+    zeros = np.zeros((1, 128))
+    step = np.ones(128)
+    all_invisible = decode(zeros, zeros, zeros, step, step, error=0)
+    assert all_invisible.count == 2**128
+    assert decode(zeros, zeros, zeros, step, step, error=0, count=1).count == 128
+    assert decode(zeros, zeros, zeros + 1, step, step, error=0).count == 0
+    # A coupled group rescales [4, 1] to [2, 0.5]. No independent cap with
+    # maximum step 2 can produce 0.5 on the second coordinate.
+    assert decode([[0, 0]], [[4, 1]], [[2, 0.5]], [2, 2], [1, 1], error=1e-9).count == 0
+    with pytest.raises(ValueError):
+        decode(zeros, zeros, zeros, step, step, error=-1)
