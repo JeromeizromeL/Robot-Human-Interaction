@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Which joint did the robot limit? · Jerome Johny</title>
+<style><!--CSS--></style>
+</head>
+<body>
+<a class="skip" href="#start">Skip to the study</a>
+<noscript>This interactive replay needs JavaScript. The accompanying PDF contains the results, figures and proofs.</noscript>
+<header id="top">
+  <nav aria-label="Study chapters" class="wrap">
+    <a class="brand" href="#top"><span aria-hidden="true">JJ</span>Jerome Johny</a>
+    <div class="chapters"><a href="#start">Mapping</a><a href="#reach">Reach</a><a href="#motion">Replay</a><a href="#probe">Diagnosis</a><a href="#groups">GR1</a><a href="#logs">Logs</a><a href="#tradeoff">Trade-offs</a><a href="#check">Quiz</a></div>
+  </nav>
+  <div class="wrap hero">
+    <div>
+      <p class="eyebrow">Robot control &nbsp; / &nbsp; Interactive study</p>
+      <h1>Which joint did<br>the robot limit?</h1>
+      <p>A simulated robot gets one request. Lift both hands by 20 cm. Its torso receives a command seven times the intended rate. Trace where the limit went.</p>
+      <a class="cta" href="#motion">Watch the simulation <svg aria-hidden="true" width="17" height="17" viewBox="0 0 16 16"><path d="M8 1v12m-5-5 5 5 5-5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></a>
+    </div>
+    <figure class="hero-image"><img id="hero" width="840" height="504" alt="Simulated TIAGo facing a table, with two orange hand targets 20 cm above the cyan grip sites.">
+      <figcaption><span><i class="dot cyan"></i>Grip sites</span><span><i class="dot amber"></i>Targets</span><span>TIAGo · MuJoCo</span></figcaption>
+    </figure>
+  </div>
+</header>
+<main class="wrap">
+<section id="start">
+  <div class="intro">
+    <div><p class="kicker">01 &nbsp; / &nbsp; Read the numbers</p><h2>One joint, two lists</h2></div>
+    <p>MuJoCo lists every joint in the scene. The inverse kinematics (IK) solver only lists the joints it controls. Both lists count from zero. Switch the lookup and follow the arrow.</p>
+  </div>
+  <div class="switch" id="lookup" role="group" aria-label="Joint lookup">
+    <button type="button" data-choice="original" aria-pressed="true">Original lookup</button>
+    <button type="button" data-choice="patched" aria-pressed="false">Corrected lookup</button>
+  </div>
+  <div class="card map-card">
+    <div>
+      <svg id="mapping" viewBox="0 0 600 325" role="img" aria-label="Mapping from the torso joint in the full model to one controller slot"></svg>
+    </div>
+    <div class="insight" aria-live="polite">
+      <h3 id="mapTitle"></h3><p id="mapDesc"></p>
+      <p class="small">Torso command · 20 cm lift</p>
+      <strong class="big" id="mapRate"></strong>
+      <p class="note">The torso rate limit is 0.200 m/s.</p>
+    </div>
+  </div>
+  <details><summary>Why does the patch need more than a new torso index?</summary>
+    <p>A free joint uses seven position entries and six velocity entries. A slide just after a free joint can therefore have model ID 1, position offset 7, velocity offset 6 and controller slot 0. The patch keeps the joint ID for range limits, reads positions through <code>jnt_qposadr</code>, and selects Jacobian columns through <code>jnt_dofadr</code>. It applies the extra rate limit in controller order.</p>
+  </details>
+</section>
+
+<section id="reach">
+  <div class="intro">
+    <div><p class="kicker">02 &nbsp; / &nbsp; Change the target</p><h2>How high should the hands go?</h2></div>
+    <p>Move the slider through 71 recorded goals. Each calculation starts with the torso at 100 mm. Positive numbers raise both hands. Every point is a separate solve.</p>
+  </div>
+  <div class="card">
+    <div class="control"><label for="height">Hand height change</label><output id="heightRead" for="height">+200 mm</output></div>
+    <input id="height" type="range" min="-100" max="250" step="5" value="200">
+    <div class="ends"><span>−100 mm</span><span>+250 mm</span></div>
+    <div class="quick" id="quickLift" role="group" aria-label="Example hand targets">
+      <button data-mm="-100">Lower 10 cm</button><button data-mm="0">Same hand target</button><button data-mm="60">Lift 6 cm</button><button data-mm="200">Lift 20 cm</button>
+    </div>
+    <div class="split">
+      <div class="chart">
+        <h3>Torso rate command <span class="unit">m/s</span></h3>
+        <svg id="sweep" viewBox="0 0 540 288" role="img" aria-label="Original and corrected commands by hand height"></svg>
+        <div class="key"><span class="rust">Original</span><span class="teal dashed">Corrected</span><span class="muted dotted">±0.2 m/s</span></div>
+      </div>
+      <div>
+        <table class="readings">
+          <caption class="visually-hidden">Torso command and goal from the selected lift</caption>
+          <thead><tr><th scope="col">Torso</th><th class="rust" scope="col">Original</th><th class="teal" scope="col">Corrected</th></tr></thead>
+          <tbody id="results"></tbody>
+        </table>
+        <p id="explainRate" class="callout" aria-live="polite"></p>
+        <p class="note">The requested position equals the start plus the rate times 0.1 seconds, clipped to the allowed travel. Actual motion depends on the simulation.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="motion">
+  <div class="intro">
+    <div><p class="kicker">03 &nbsp; / &nbsp; Play the measured motion</p><h2>Two seconds, side by side</h2></div>
+    <p>Both simulations hold the same 20 cm lift target. The controller updates at 20 Hz. The physics engine takes 25 steps between updates. Watch the grip sites approach the orange targets.</p>
+  </div>
+  <div class="card replay">
+    <div class="pairs">
+      <article class="run">
+        <h3 class="rust">Original</h3>
+        <img id="imageBefore" width="525" height="280" alt="Simulated TIAGo with the original whole-body controller">
+        <dl id="motionBefore"></dl>
+      </article>
+      <article class="run">
+        <h3 class="teal">Corrected</h3>
+        <img id="imageAfter" width="525" height="280" alt="Simulated TIAGo with the corrected controller">
+        <dl id="motionAfter"></dl>
+      </article>
+    </div>
+    <div class="playbar"><button class="solid" id="play" type="button">Play</button>
+      <label for="timeline" class="visually-hidden">Simulated time in seconds</label>
+      <input id="timeline" type="range" min="0" max="252" value="0" step="1">
+      <output id="clock" for="timeline">0.000 s</output>
+    </div>
+    <div id="jump" class="quick" role="group" aria-label="Jump to a recorded state"><button data-tick="0">Reset</button><button data-tick="25">Original peak</button><button data-tick="355">Corrected peak</button><button data-tick="1000">End</button></div>
+    <div class="pairs plots">
+      <div><h3>Torso velocity <span class="unit">m/s</span></h3><svg id="speeds" viewBox="0 0 520 245" role="img" aria-label="Torso velocity in metres per second over two seconds"></svg></div>
+      <div><h3>RMS hand error <span class="unit">mm</span></h3><svg id="gaps" viewBox="0 0 520 245" role="img" aria-label="Root mean square hand error in millimetres over two seconds"></svg></div>
+    </div>
+    <p id="motionNote" class="callout">Each tick on the timeline opens a recorded MuJoCo state. Playback runs at one-fifth speed.</p>
+    <p class="note">The plots show every 2 ms step. The 253 frame pairs show every fourth step plus the two exact peaks. The command is the one applied during the interval ending at the selected time. At reset it shows the first command.</p>
+  </div>
+</section>
+
+<section id="probe">
+  <div class="intro">
+    <div><p class="kicker">04 &nbsp; / &nbsp; Locate a hidden limit</p><h2>Which test can tell?</h2></div>
+    <p>Suppose you can read the requested positions from two isolated simulator calls. One uses a reference without the extra limiter. The other has a cap on one joint, or none. A test can reveal a limit only if it changes a reading.</p>
+  </div>
+  <div class="card">
+    <div class="switch" id="library" role="group" aria-label="Choose the set of test targets">
+      <button data-choice="0" aria-pressed="false">71 vertical goals</button>
+      <button data-choice="1" aria-pressed="false">199 reset goals</button>
+      <button data-choice="2" aria-pressed="true">One turned-head goal</button>
+    </div>
+    <p class="note">Largest possible change on each joint if the special cap acts there, as a percentage of its travel. A zero means a hidden cap can look identical to no cap.</p>
+    <div id="bars" class="bars" role="list" aria-label="Visibility of each joint"></div>
+    <p id="visibility" class="callout" aria-live="polite"></p>
+    <div class="probe-detail">
+      <div>
+        <h3>Try a measured reading</h3>
+        <p>Probe 299 starts with the head turned. Test the position output from the original solver when a selected joint is placed in slot 3.</p>
+        <label for="source">Recorded placement</label>
+        <select id="source"></select>
+        <button id="midpoint" type="button">Load the ambiguous midpoint</button>
+        <p class="note">The midpoint is a constructed boundary example. The dropdown lists measured simulation outputs.</p>
+      </div>
+      <div>
+        <div class="control"><label for="noise">Allowed error</label><output for="noise" id="noiseRead"></output></div>
+        <input id="noise" type="range" min="0" max="2000" step="1" value="0">
+        <div class="ends"><span>0% of travel</span><span>2%</span></div>
+        <p id="classify" class="big-result" aria-live="polite"></p>
+        <p id="nearby"></p>
+      </div>
+    </div>
+    <details><summary>Why exactly half the separation?</summary>
+      <p>With exact calibration, the closest pair of predicted outputs differs by 1.145916% of travel in its most revealing coordinate. If the error bound on every reading is strictly less than half that, two explanations cannot both fit. At the midpoint, the distance to each is the same. The numbers here are rounded for display.</p>
+      <p>In the multi-joint extension, four carefully chosen targets can withstand one missing response and one arbitrary bad response under the stated assumptions. One corrupted row can vote for the wrong explanation. Two good votes still agree.</p>
+    </details>
+  </div>
+</section>
+
+<section id="groups">
+  <div class="intro">
+    <div><p class="kicker">05 &nbsp; / &nbsp; Diagnose a group</p><h2>Which three joints were limited?</h2></div>
+    <p>On the GR1 humanoid a single factor scales three waist joints together. Try each of the 4,960 ways to fill the first three slots in a 32-joint list. The usual GR1 order already works.</p>
+  </div>
+  <div class="card gr1">
+    <div class="pairs">
+      <figure><img id="gr1Image" width="800" height="480" alt="GR1 in a simulated diagnostic posture. Cyan grip sites are separated from the orange targets.">
+        <figcaption>GR1 · The first of four queries, at a fixed posture. This test reads position commands without moving the robot.</figcaption></figure>
+      <div>
+        <div class="switch" id="gr1Mode" role="group" aria-label="GR1 solver">
+          <button data-choice="before" aria-pressed="true">Original</button>
+          <button data-choice="after" aria-pressed="false">Corrected</button>
+        </div>
+        <div class="control"><label for="groupCase">Placement</label><output for="groupCase" id="caseNumber"></output></div>
+        <input id="groupCase" type="range" min="1" max="4960" step="1" value="524">
+        <div class="quick" id="chooseCase" role="group" aria-label="Recorded GR1 examples">
+          <button data-case="1">Usual order</button><button data-case="524">Mixed joints</button><button data-case="4960">Leg joints</button>
+        </div>
+        <p id="actualOrder" class="note"></p>
+      </div>
+    </div>
+    <div class="probe-detail">
+      <div>
+        <label for="damage">What happens to the four responses?</label>
+        <select id="damage">
+          <option value="0">Use the four recorded responses</option>
+          <option value="1">Lose one response</option>
+          <option value="2" selected>Lose one and replace another</option>
+          <option value="3">Lose two and replace another</option>
+        </select>
+        <div class="control"><label for="perturb">Added error</label><output id="dose" for="perturb"></output></div>
+        <input id="perturb" type="range" min="0" max="99" value="99" step="1">
+        <div class="ends"><span>0%</span><span>99% of the error radius</span></div>
+        <p id="damageNote" class="note"></p>
+      </div>
+      <div aria-live="polite">
+        <h3 id="groupResult"></h3>
+        <ul id="members"></ul>
+        <p id="membership"></p>
+      </div>
+    </div>
+    <div class="group-detail">
+      <label for="inspectAxis">Inspect one joint</label>
+      <select id="inspectAxis"></select>
+      <p class="note" id="bands"></p>
+      <table>
+        <caption class="visually-hidden">Four position observations in radians, checked against the allowed intervals</caption>
+        <thead><tr><th scope="col">Test</th><th scope="col">Reference</th><th scope="col">Reading</th><th scope="col">Fits</th></tr></thead>
+        <tbody id="probeRows"></tbody>
+      </table>
+      <p id="evidence" class="callout"></p>
+    </div>
+    <details><summary>How do these readings decide membership?</summary>
+      <p>The four probes give every axis enough motion to reveal a cap. A limited joint must finish in its allowed interval. A free joint must match the reference. Each comparison allows 0.4751% of travel for measurement error, rounded here for display. Count contradictions to each possibility. More than one contradiction rules it out when one row can be wrong.</p>
+      <p>One lost and one wrong row still leave two reliable answers out of three. Losing a second row can leave two equally possible explanations. Try this with a waist joint in the usual order. The decoder does not use the number of members or the list order as an answer key.</p>
+      <p>The recorded simulation outputs are stored to within 10<sup>−12</sup> rad. A replacement uses the uncapped reference for that row. Only the loss, replacement and small added errors are synthetic. See pages 17–22 of the report for the proof and its limits.</p>
+    </details>
+  </div>
+</section>
+
+<section id="logs">
+  <div class="intro">
+    <div><p class="kicker">06 &nbsp; / &nbsp; Use command logs alone</p><h2>Keep every limit on</h2></div>
+    <p>Suppose only one joint receives the extra cap. A joint that moves too far cannot be that joint. Does seeing commanded positions alone give a unique answer? Try a separate set of TIAGo recordings.</p>
+  </div>
+  <div class="card command-card">
+    <div class="switch" id="logSide" role="group" aria-label="Select a log">
+      <button data-choice="before" aria-pressed="true">Original</button>
+      <button data-choice="after" aria-pressed="false">Corrected</button>
+    </div>
+    <label for="logRange">Commands to examine</label>
+    <select id="logRange">
+      <option value="lift">One target · lift both hands by 20 cm</option>
+      <option value="vertical">71 targets · vertical reach only</option>
+      <option value="reset">199 targets · start with the head at rest</option>
+      <option value="turned">199 targets · start with the head turned</option>
+      <option value="combined">398 targets · both starting postures</option>
+    </select>
+    <div class="eligible" id="possibilities" role="list" aria-label="Candidate limited axes"></div>
+    <p class="callout" id="possibleResult" aria-live="polite"></p>
+    <p class="note">A circle marks a possible limit. A dash rules it out. Allow readings to differ by up to 0.400% of travel. At this stage all rows are present and the analysis allows no arbitrary bad rows.</p>
+    <div class="probe-detail">
+      <div>
+        <h3>How much can a log withstand?</h3>
+        <p>Now use <strong>all 398 commands</strong> from the selected solver. Keep the 0.400% allowance on reliable readings. Choose how many entire rows could be wrong.</p>
+        <div class="control"><label for="faultCount">Arbitrary rows</label><output id="faultRead" for="faultCount"></output></div>
+        <input type="range" id="faultCount" step="1" min="0" max="199" value="90">
+        <div class="quick" id="faultExamples"><button data-b="0">None</button><button data-b="90">90 rows</button><button data-b="91">91 rows</button></div>
+        <p id="radiusResult" class="callout" aria-live="polite"></p>
+      </div>
+      <div>
+        <h3>Strict error radius <span class="unit">% of travel</span></h3>
+        <svg id="faultPlot" viewBox="0 0 520 245" role="img" aria-label="Maximum error radius drops below 0.400% between 90 and 91 corrupted rows"></svg>
+        <p class="note">Horizontal axis · Number of potentially wrong rows. The solid curve shows the strict upper limit for a guarantee. The dashed line shows the 0.400% allowance.</p>
+      </div>
+    </div>
+    <details><summary>Why does the guarantee change at 91?</summary>
+      <p>A head joint rules itself out by more than twice the error allowance on 181 commands. At most 90 wrong answers still leave 91 reliable contradictions. At 91 wrong answers that advantage disappears.</p>
+      <p>The study constructs one ambiguous log using the observed commands. On 90 of those 181 rows, move the head output to the nearest allowed position. Leave 91 at their original value. For all remaining rows, give the middle value between the original and limited answers. The new readings now admit two possible joint assignments if 91 arbitrary errors are allowed.</p>
+      <p>The guarantee applies to these specific clean logs and the stated interval model. A missing guarantee means an ambiguity is possible. Some actual logs can still have a unique explanation.</p>
+    </details>
+  </div>
+</section>
+
+<section id="tradeoff">
+  <div class="intro">
+    <div><p class="kicker">07 &nbsp; / &nbsp; Compare possible commands</p><h2>Closer, but at what angle?</h2></div>
+    <p>Compare the corrected solver with a separate bounded least-squares experiment. The latter considers every joint limit while solving. A third option checks both hands before accepting a change.</p>
+  </div>
+  <div class="card">
+    <div class="pairs versions">
+      <figure><img width="840" height="504" id="poseA" alt="Position requested by the corrected controller for the 20 centimetre lift"><figcaption>Corrected scaling · 20 cm lift</figcaption></figure>
+      <figure><img width="840" height="504" id="poseB" alt="Position requested by the experimental bounded solver for the 20 centimetre lift"><figcaption>Bounded solve · 20 cm lift</figcaption></figure>
+    </div>
+    <p class="note">These fixed views show requested joint positions for the 20 cm lift only. The table below lets you change the goal and inspect its numbers.</p>
+    <label for="goal">Recorded goal</label>
+    <select id="goal"></select>
+    <div class="quick" id="decisions" role="group" aria-label="Find an example">
+      <button data-mode="200">20 cm lift</button><button data-mode="1">Full step</button><button data-mode="half">Shortened step</button><button data-mode="0">Keep baseline</button>
+    </div>
+    <table class="errors">
+      <caption class="visually-hidden">Hand position and orientation errors at the requested next position</caption>
+      <thead><tr><th scope="col">Error</th><th scope="col">Corrected</th><th scope="col">Bounded</th><th scope="col">Checked</th></tr></thead>
+      <tbody id="four"></tbody>
+    </table>
+    <p id="outcome" class="callout" aria-live="polite"></p>
+    <p class="note">Smaller is better. The checked step tests fractions from 1 down to 1/32, stopping at the first that keeps all four errors at or below the corrected values and strictly improves at least one beyond numerical tolerance. A fallback keeps the corrected position.</p>
+  </div>
+</section>
+
+<section id="check">
+  <div class="intro">
+    <div><p class="kicker">08 &nbsp; / &nbsp; Test your explanation</p><h2>Can you explain it?</h2></div>
+    <p>Pick an answer to reveal the reasoning. You can retry any question. Your choices stay in this page and disappear when you close it.</p>
+  </div>
+  <div class="quiz" id="quiz"></div>
+  <div class="control"><p id="score" aria-live="polite"></p><button type="button" id="retry">Try again</button></div>
+</section>
+</main>
+<footer>
+  <div class="wrap">
+    <h2>About the measurements</h2>
+    <p>The study used robosuite at revision <code>5ce6643</code>, the explicit TIAGo whole-body IK configuration, the GR1 controller and MuJoCo 3.3.7. All reach tests use simulated hand poses. These results establish a controller defect and test a proposed correction. Physical safety, grasp success and learning performance remain separate research questions.</p>
+    <p>Jerome Johny directed this project. OpenAI Codex assisted with research, programming, experiments and writing. The robot views use the models distributed by robosuite. The offline lesson runs entirely on this device. The following links open GitHub when selected.</p>
+    <div class="foot-links"><a href="https://github.com/JeromeizromeL/Robot-Human-Interaction/tree/main/studies/robosuite-ik">Code and data <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true" style="display:inline"><path d="M2 12 12 2M4 2h8v8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></a>
+    <a href="https://github.com/JeromeizromeL/Robot-Human-Interaction/blob/main/studies/robosuite-ik/report/jerome-johny-robosuite-ik.pdf">Report and references <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true" style="display:inline"><path d="M2 12 12 2M4 2h8v8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></a>
+    <a href="https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/utils/ik_utils.py">Upstream source <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true" style="display:inline"><path d="M2 12 12 2M4 2h8v8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></a>
+    <a href="#top">Back to top ↑</a></div>
+  </div>
+</footer>
+<script id="readings" type="application/json"><!--READINGS--></script>
+<script><!--PROGRAM--></script>
+</body>
+</html>
