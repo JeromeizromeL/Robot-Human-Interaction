@@ -10,7 +10,7 @@ With Python 3.10 or newer, run the checks without installing any packages.
 python verify.py
 ```
 
-The script checks the recorded solver hashes, all 720 permutations per scene, 199 controller targets, 40 simulation samples, probe compatibility, the analytic bound and the recorded endpoint decisions. This audit recomputes statistics from saved data. The independent simulation replay below regenerates the data.
+The script checks the recorded solver hashes, all 720 permutations per scene, 199 controller targets, 40 control intervals and 1,000 simulation steps, probe compatibility, the analytic bound and the recorded endpoint decisions. This audit recomputes statistics from saved data. The independent simulation replay below regenerates the data.
 
 ## 2. Test the reusable tools
 
@@ -56,3 +56,15 @@ Follow the [patch instructions](patches/README.md) in a disposable checkout. For
 - A `ValueError` for a controlled ball or free joint is intentional. The scalar solver cannot directly integrate a quaternion as one coordinate.
 - Check the primary [version record](data/after/versions.json) before comparing exact floating point values. Expect small differences in dynamics across versions. Avoid relying on exact equality of simulated velocities.
 - If you only need to inspect the evidence, the committed tables and standard-library verifier are enough.
+
+## 6. Inspect the motion between controller updates
+
+The 20 Hz rollout records 40 commands. The [physics logger](lab/physics.py) wraps the local simulator step for the duration of the experiment. It copies positions and reads the torso velocity after each of 1,000 integrations. A scratch model state provides the two hand positions. The standard-library audit cross-checks the 20 Hz values and the integrated torso displacement.
+
+For the [comparison video](figures/tiago-replay.mp4), start in the same headless environment as the full study. Install FFmpeg with H.264 support and the Open Sans TrueType fonts. The example font directory is the Debian location under `/usr/share/fonts/truetype/open-sans`. Choose a new directory for frames and a new output filename.
+
+```sh
+python -m lab.movie --frames runs/film --out runs/replay.mp4
+```
+
+The camera views come directly from the full recorded MuJoCo positions. The renderer checks both grip sites against the saved RMS error. The movie uses every fourth physics step, playing at one-fifth speed with introductory and concluding holds. The curves include the intervening steps. The additional views at 50 and 710 ms let a viewer inspect the exact peaks.

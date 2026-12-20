@@ -11,6 +11,7 @@ The primary data were captured with Python 3.10.22, MuJoCo 3.3.7 and NumPy 1.26.
 | [goals.csv](after/goals.csv) | The 71 vertical cases use height change in millimetres as the case ID. The 128 pose cases use a zero-based index from NumPy seed 47521. Each starts at the same TIAGo reset state. The dynamic simulation does not advance during this sweep. |
 | [model.json](after/model.json) | Named joint layout, positions, exact joint intervals, input sites, rate caps, finite-difference Jacobian, singular values, projected null-space velocity and all commands for the 200 mm lift. |
 | [rollout.csv](after/rollout.csv) | A fresh 20 cm bimanual target held for 40 steps at 20 Hz. Each row pairs the rate command computed at the beginning with the end-of-step simulated position and sampled velocity. The IK integration interval is 0.1 s. The environment step is 0.05 s. |
+| [physics.csv](after/physics.csv) | Initial state and 1,000 post-integration states at 500 Hz. Each tick is 0.002 s. The full MuJoCo position vector is stored in q0 through q36, with the torso at q3. Velocity is the simulated torso velocity in m/s. The two-hand error is recomputed from the saved positions. Every 25th integration step also appears in the 20 Hz command log. |
 | [probes.csv](after/probes.csv) | 398 calibration probes. Rows 0–198 use the reset state. Rows 199–397 start with head angles 0.50 and −0.45. The columns `ref0`…`ref14` are position outputs with the special limiter off in an isolated simulation. `d0`…`d14` are potential changes divided by each axis's travel. Each row is a paired-query design candidate. |
 | [diagnosis.json](after/diagnosis.json) | Exact starting poses, travel scales, step limits, worst-case separations, maximizing probes, observations and classifications. A budget of two or three may choose fewer probes. The one-pose optimum already reaches the ceiling. The 16 outcomes consist of one disabled control and each of 15 possible physical joints placed at slot 3. |
 
@@ -22,9 +23,15 @@ The primary data were captured with Python 3.10.22, MuJoCo 3.3.7 and NumPy 1.26.
 - `torso_over` allows 1e−10 for rounding around the cap. `bound_violation` measures the largest violation of any rate or one-step joint bound for the effective command. An original step can exceed a rate cap and still land on a valid final joint position.
 - The [endpoint checks](guard.csv) contain the corrected and proposed errors for each hand, the selected segment fraction, and the guarded errors. The first 199 rows match the regular sweep. The other 256 rows use 16 changed starts × 16 targets with seed 813711. Zero fraction means the corrected baseline was retained.
 
+## Why the sampling rate matters
+
+In the primary run, the 40 end-of-step readings give peak speeds of 0.525 and 0.072 m/s. Reading every physics step reveals a higher corrected peak of **0.084 m/s at 0.710 s**. The neighbouring controller samples at 0.700 s and 0.750 s both round to 0.072 m/s. The original peak occurred at exactly 0.050 s and appears at both rates. In the summary, the motion section describes the slower sampling, while the physics section uses the full integration trace.
+
+On the original and corrected trajectories, the RMS hand distance first goes below 25 mm at 0.506 and 0.856 s respectively. Over the 1,001 recorded instants including reset, the time-series RMS error is 54.77 and 77.44 mm. After two seconds, the corresponding errors are 17.41 and 16.28 mm. A smaller final error alone conceals the slower approach.
+
 ## Independent environment replay
 
-[Python 3.12.14 and MuJoCo 3.9.0](mujoco-3.9.0/summary.json) reproduced the static measurements byte for byte on the test platform. Only the version records and dynamic rollout changed. The two additional motion traces are [before](mujoco-3.9.0/before-rollout.csv) and [after](mujoco-3.9.0/after-rollout.csv). A change of engine version can affect the motion even when kinematics agrees.
+[Python 3.12.14 and MuJoCo 3.9.0](mujoco-3.9.0/summary.json) reproduced the static measurements byte for byte on the test platform. Only the version records and the two motion files changed. The second replay includes [original commands](mujoco-3.9.0/before-rollout.csv), [corrected commands](mujoco-3.9.0/after-rollout.csv), [original states](mujoco-3.9.0/before-physics.csv) and [corrected states](mujoco-3.9.0/after-physics.csv). A change of engine version can affect the motion even when kinematics agrees.
 
 ## Limits of interpretation
 

@@ -26,7 +26,7 @@ Run `python verify.py` with the standard library to recheck the saved evidence. 
 | Deliberate scene and order variations differing from reference | 3,504 / 3,600 | 0 / 3,600 |
 | TIAGo torso rate above the setting | 179 / 199 | 0 / 199 |
 | Right-arm rate differing from the reference | 118 / 199 | 0 / 199 |
-| Highest sampled torso speed in one two-second simulation | 0.525 m/s | 0.072 m/s |
+| Peak simulated torso speed at 500 Hz in a two-second reach | 0.525 m/s | 0.084 m/s |
 
 These are designed tests, so they do not estimate the rate of failures in real use. The patch can increase one-step tracking error. The separate bounded solver and four-error check explore that trade-off. [Reproduce the study](REPRODUCE.md).
 

@@ -197,6 +197,45 @@ def check_guard(rows, goals):
     return result
 
 
+def check_physics(series, motion):
+    """Compare every 25th physics state with a 20 Hz controller record."""
+    demand(len(series) == 1001, "physics trace length")
+    demand([int(r["tick"]) for r in series] == list(range(1001)), "missing integration step")
+    for i, t in enumerate(column(series, "time")):
+        close(t, i * 0.002)
+    close(float(series[0]["torso"]), 0.1)
+    close(float(series[0]["error_m"]), 0.2)
+    q = [k for k in series[0] if k.startswith("q") and k[1:].isdigit()]
+    demand(q == [f"q{i}" for i in range(37)], "unexpected TIAGo state layout")
+    for key in q:
+        column(series, key)
+    errors = column(series, "error_m")
+    demand(min(errors) >= 0, "negative RMS error")
+    for i, entry in enumerate(series):
+        close(float(entry["torso"]), float(entry["q3"]))
+        if i:
+            change = float(entry["torso"]) - float(series[i - 1]["torso"])
+            close(change / 0.002, float(entry["velocity"]))
+    for sample, entry in zip(motion, series[25::25]):
+        for field, alias in (
+            ("end_time", "time"),
+            ("torso_after", "torso"),
+            ("torso_qvel", "velocity"),
+            ("error_m", "error_m"),
+        ):
+            close(float(sample[field]), float(entry[alias]))
+    absolute = list(map(abs, column(series, "velocity")))
+    i = absolute.index(max(absolute))
+    return dict(
+        steps=1000,
+        dt=0.002,
+        peak_speed=absolute[i],
+        peak_time=float(series[i]["time"]),
+        first_below_25mm_s=next((float(s["time"]) for s in series if float(s["error_m"]) < 0.025), None),
+        rms_m=math.sqrt(math.fsum(x * x for x in errors) / len(errors)),
+    )
+
+
 def audit(root):
     both = {}
     for side in ("before", "after"):
@@ -251,6 +290,7 @@ def audit(root):
                 max_sampled_velocity=max(map(abs, column(motion, "torso_qvel"))),
                 final_error_m=float(motion[-1]["error_m"]),
             ),
+            physics=check_physics(read_table(folder / "physics.csv"), motion),
             probe=check_probes(folder, side),
         )
     if (root / "guard.csv").exists():

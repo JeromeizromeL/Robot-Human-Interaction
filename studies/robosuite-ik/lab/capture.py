@@ -12,8 +12,9 @@ import robosuite
 import scipy
 
 from .diagnose import collect
+from .physics import record
 from .stress import run
-from .tiago import make_env, measure, rollout
+from .tiago import make_env, measure
 
 
 def save_json(path, payload):
@@ -64,7 +65,9 @@ def main():
         cases, report = collect(env)
         save_csv(args.output / "probes.csv", cases)
         save_json(args.output / "diagnosis.json", report)
-        save_csv(args.output / "rollout.csv", rollout(env))
+        commands, physics = record(env)
+        save_csv(args.output / "rollout.csv", commands)
+        save_csv(args.output / "physics.csv", physics)
     finally:
         env.close()
 

@@ -46,3 +46,28 @@ def test_replay_real_outputs(side):
     assert result.count == 2
     assert result.uncertain == (j,)
     assert np.sum(distances(midpoint, pred, scale) < r - 1e-12) == 0
+
+
+@pytest.mark.parametrize("tag", ["before", "after"])
+def test_both_physics_versions_and_sampling(tag):
+    from verify import check_physics, read_table
+
+    for root in (DATA, DATA / "mujoco-3.9.0"):
+
+        def trace(stem):
+            name = tag + "-" + stem + ".csv" if root != DATA else tag + "/" + stem + ".csv"
+            return read_table(root / name)
+
+        physics = trace("physics")
+        control = trace("rollout")
+        summary = json.loads((root / "summary.json").read_text(encoding="utf-8"))[tag]
+        stats = check_physics(physics, control)
+        assert stats == summary["physics"]
+        if tag == "after":
+            assert stats["peak_speed"] > summary["motion"]["max_sampled_velocity"] + 0.01
+        else:
+            assert stats["peak_speed"] == summary["motion"]["max_sampled_velocity"]
+        damaged = [dict(r) for r in physics]
+        damaged[13]["velocity"] = "0.5"
+        with pytest.raises(ValueError, match="values differ"):
+            check_physics(damaged, control)
