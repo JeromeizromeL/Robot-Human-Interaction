@@ -1,0 +1,156 @@
+[
+  {
+    "side": "before",
+    "position_grid_um": 100,
+    "velocity_grid_um_s": 1000,
+    "trials": 199,
+    "actually_missed": 194,
+    "single": 85,
+    "shared": 86,
+    "exact": 86,
+    "lift": 0
+  },
+  {
+    "side": "before",
+    "position_grid_um": 200,
+    "velocity_grid_um_s": 1000,
+    "trials": 199,
+    "actually_missed": 194,
+    "single": 65,
+    "shared": 67,
+    "exact": 67,
+    "lift": 0
+  },
+  {
+    "side": "before",
+    "position_grid_um": 500,
+    "velocity_grid_um_s": 1000,
+    "trials": 199,
+    "actually_missed": 194,
+    "single": 23,
+    "shared": 31,
+    "exact": 31,
+    "lift": 0
+  },
+  {
+    "side": "before",
+    "position_grid_um": 1000,
+    "velocity_grid_um_s": 1000,
+    "trials": 199,
+    "actually_missed": 194,
+    "single": 8,
+    "shared": 19,
+    "exact": 19,
+    "lift": 0
+  },
+  {
+    "side": "before",
+    "position_grid_um": 2000,
+    "velocity_grid_um_s": 1000,
+    "trials": 199,
+    "actually_missed": 194,
+    "single": 3,
+    "shared": 15,
+    "exact": 15,
+    "lift": 0
+  },
+  {
+    "side": "before",
+    "position_grid_um": 5000,
+    "velocity_grid_um_s": 1000,
+    "trials": 199,
+    "actually_missed": 194,
+    "single": 0,
+    "shared": 1,
+    "exact": 1,
+    "lift": 0
+  },
+  {
+    "side": "before",
+    "position_grid_um": 10000,
+    "velocity_grid_um_s": 1000,
+    "trials": 199,
+    "actually_missed": 194,
+    "single": 0,
+    "shared": 1,
+    "exact": 1,
+    "lift": 0
+  },
+  {
+    "side": "after",
+    "position_grid_um": 100,
+    "velocity_grid_um_s": 1000,
+    "trials": 199,
+    "actually_missed": 199,
+    "single": 194,
+    "shared": 195,
+    "exact": 195,
+    "lift": 1
+  },
+  {
+    "side": "after",
+    "position_grid_um": 200,
+    "velocity_grid_um_s": 1000,
+    "trials": 199,
+    "actually_missed": 199,
+    "single": 184,
+    "shared": 189,
+    "exact": 189,
+    "lift": 1
+  },
+  {
+    "side": "after",
+    "position_grid_um": 500,
+    "velocity_grid_um_s": 1000,
+    "trials": 199,
+    "actually_missed": 199,
+    "single": 3,
+    "shared": 183,
+    "exact": 183,
+    "lift": 1
+  },
+  {
+    "side": "after",
+    "position_grid_um": 1000,
+    "velocity_grid_um_s": 1000,
+    "trials": 199,
+    "actually_missed": 199,
+    "single": 0,
+    "shared": 179,
+    "exact": 179,
+    "lift": 1
+  },
+  {
+    "side": "after",
+    "position_grid_um": 2000,
+    "velocity_grid_um_s": 1000,
+    "trials": 199,
+    "actually_missed": 199,
+    "single": 0,
+    "shared": 159,
+    "exact": 159,
+    "lift": 1
+  },
+  {
+    "side": "after",
+    "position_grid_um": 5000,
+    "velocity_grid_um_s": 1000,
+    "trials": 199,
+    "actually_missed": 199,
+    "single": 0,
+    "shared": 123,
+    "exact": 123,
+    "lift": 1
+  },
+  {
+    "side": "after",
+    "position_grid_um": 10000,
+    "velocity_grid_um_s": 1000,
+    "trials": 199,
+    "actually_missed": 199,
+    "single": 0,
+    "shared": 135,
+    "exact": 135,
+    "lift": 1
+  }
+]

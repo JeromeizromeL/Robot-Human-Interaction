@@ -81,3 +81,26 @@ Read the files with `gzip.open(path, "rt", encoding="utf-8", newline="")` and `c
 The per-trial summaries include the absolute 500 Hz `peak_speed`, speed sampled at 20 Hz (`sampled_peak`), `inferred_floor` from position increments and endpoints, and `max_jump`, the largest absolute change in signed lift velocity in one 2 ms step. A peak's tick is its first maximizer. `first_below_tick` is null if the RMS hand distance never fell strictly below 25 mm. `terminal_100ms` requires 51 consecutive in-band readings ending at tick 1,000.
 
 In the group summary, differences are corrected minus original within a pair. A median change uses these paired differences. It can differ from the difference between separately calculated medians. `forced_undercount` counts peak underestimates that the low-rate record alone proves under the checked integration rule. `peak_undercount` uses the complete record. The 0.2 m/s line for physical motion is a numerical comparison to the command setting. This study establishes no hardware speed threshold.
+
+## Rounded velocity logs
+
+[Study and proof](../ROUNDING.md) · [Offline lesson](../rounding.html) · [Regenerate](../REPRODUCE.md#12-check-rounded-logs)
+
+The [example](rounding/lift.csv) records 41 samples of the corrected 200 mm lift, including reset. Tick numbers start at zero. Heights and signed rates are **mm** and **mm/s**. Samples are 25 simulation steps apart. One step takes 0.002 seconds. The [standalone checker](../rounded_peak.py) accepts this format with consistent units.
+
+The [per-case CSV](rounding/results.csv) contains 2,786 rows. Each of 398 trajectories was rounded seven ways using the [policy logs](motion/). The [summary](rounding/summary.json) aggregates the rows per code version and increment. These are different representations of the same motion. Do not treat them as 2,786 independent robot trials.
+
+| Column | Meaning |
+| --- | --- |
+| `side`, `trial` | Original (`before`) or corrected (`after`) and zero-based index into [the trial summaries](motion/trials.json). Trial 60 is the 200 mm lift. |
+| `grid_um` | Nearest rounding increment for position in micrometres. The rate increment is always 1 mm/s. |
+| `single_nm` | Critical error radius in nanometres using the largest allowed sampled magnitude as a ceiling, considering each 50 ms gap separately. |
+| `shared_nm` | Radius in nanometres using the same ceiling and enforcing one height at each sample across all gaps. |
+| `critical_nm` | Exact critical radius in nanometres, with a signed sample assigned to dominate hidden speeds. Equality admits an alternative with no missed peak. |
+| `sample`, `signed_rate_um_s` | Zero-based sample index and selected signed rate in micrometres per second in the alternative. |
+| `window_start`, `window_end` | The sample indices bounding a limiting interval for that choice. Multiply by 50 for milliseconds. |
+| `direction` | +1 if the upper displacement bound binds, −1 for the lower. A zero radius uses 0 for the direction and both window indices. |
+| `miss_proved` | 1 if `critical_nm > grid_um * 500`, else 0. The factor converts a full micrometre increment to a half-width in nanometres. |
+| `actual_peak_missed` | 1 if a higher absolute speed occurred between samples in the 500 Hz trace. Used for evaluation only. |
+
+The hypothetical history minimizes the required position radius. It can differ from the original trace even when the same sampled positions fit. The Python checker and the interactive lesson may choose different histories with that same optimal radius. The tests verify the displacement and bounds for both choices.

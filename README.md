@@ -12,6 +12,8 @@ The simulator runs locally with Python 3.10 or newer and the standard library. I
 
 [One-page brief](studies/robosuite-ik/report/jerome-johny-ik-brief.pdf) · [Illustrated report](studies/robosuite-ik/report/jerome-johny-robosuite-ik.pdf) · [Interactive lesson](studies/robosuite-ik/explorer.html) · [Motion comparison](studies/robosuite-ik/figures/tiago-replay.mp4) · [199 paired reaches](studies/robosuite-ik/tracking.html) · [Patch and tests](studies/robosuite-ik/patches/) · [Validation](studies/robosuite-ik/VALIDATION.md)
 
+The [rounded-log exercise](studies/robosuite-ik/rounding.html) asks whether a robot moved faster between readings. It includes a [standalone Python checker](studies/robosuite-ik/rounded_peak.py) and [41 measured samples rounded for the exercise](studies/robosuite-ik/data/rounding/lift.csv).
+
 ## Start a session
 
 From the repository directory, run the interactive prompt and enter one event at a time.

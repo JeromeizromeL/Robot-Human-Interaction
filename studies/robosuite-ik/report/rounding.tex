@@ -1,0 +1,99 @@
+\page{rounded}{34\enspace /\enspace Appendix C\quad ·\quad Rounded measurements}{Can a rounded log still prove a miss?}{After the correction the simulated lift has a peak between readings. Try to prove it again using only heights rounded to millimetres and signed velocities rounded to millimetres per second.}
+\sub{Follow the first 750 milliseconds}
+The rounded heights are 100 and 159 mm. Each may be off by 0.5 mm, so the rise must be at least 58 mm. The largest speed in the entire rounded log is 72 mm/s. Allow the same half-increment on that measurement. If no hidden velocity were faster, the greatest possible rise would be
+\[
+  72.5\ {\rm mm/s}\ \times\ 0.75\ {\rm s}=54.375\ {\rm mm}.
+\]
+The observed rise would be impossible. Even with rounding, the recording proves that at least one hidden speed exceeded every sampled speed.
+\fig{rounding}{A. The observed rise less the distance possible at 72.5 mm/s. Once the curve exceeds 1 mm, even moving both endpoints cannot explain it. B. Each bar counts proofs in 199 corrected trajectories after synthetic rounding. The two methods use identical readings.}
+\sub{Why combine successive gaps?}
+The strongest separate 50 ms check stops proving a miss at a height error of 0.1875 mm. Across 750 ms, the excess is $59-54.375=4.625$ mm. Splitting this between two endpoints would require \textbf{2.3125 mm at each end}. An intermediate reading must have one height wherever it is used. Accounting for that fact makes the longer test stronger.
+\begin{focus}
+\textbf{Find the boundary.} Open the \stlink{rounding.html}{rounded-log lesson} locally. Select \textbf{Exact boundary}. The same 41 readings now permit an alternative with no missed peak. Select \textbf{Just below} and the contradiction returns.
+\end{focus}
+\trail{This synthetic experiment does not characterize a real encoder. \stlink{data/rounding/lift.csv}{The 41 readings}\enspace /\enspace \stlink{ROUNDING.md}{Proof and assumptions}\enspace /\enspace \stlink{lab/rounding_figure.py}{Figure source}}
+
+\page{radius}{35\enspace /\enspace Appendix C\quad ·\quad Exact threshold}{How much error would erase the proof?}{For this question, a tie counts as observing the peak. Find the smallest permitted error in height that could make a history without a missed peak possible.}
+\sub{Choose one sampled rate}
+The reported heights are $x_i$ with common radius $e$. Each signed rate is in $[a_i,b_i]$ with radius $r$. As on page 33, each gap has $m\ge2$ ticks of duration $\delta$. The final tick uses the sampled rate. The other $n=m-1$ velocities are hidden.
+
+Suppose one sampled rate dominates all hidden speeds in magnitude. Push it farther in its own direction, to the end of its interval. Subtract the signed change from one hidden velocity in the same gap to preserve displacement. Its speed increases by at most the increase in the chosen speed, so dominance is preserved. The initial rate needs no compensation.
+
+At sample $k$ it therefore suffices to try $c=b_k$ when $b_k\ge0$ and $c=a_k$ when $a_k\le0$. Set $p=|c|$ and fix $a_k=b_k=c$. Other sampled rates stay free in their intervals. Every displacement in the following range can be achieved by choosing the final velocity and splitting the remainder evenly over the missing ticks.
+\[
+  L_j=\delta(a_j-np),\qquad U_j=\delta(b_j+np).
+\]
+\sub{A necessary and sufficient window test}
+For every $i<j$, the readings and allowed displacements must satisfy
+\[
+  x_j-x_i-\sum_{t=i+1}^j U_t\le 2e,\qquad
+  x_i-x_j+\sum_{t=i+1}^j L_t\le 2e .
+\]
+To see sufficiency, start with $[A_0,B_0]=[x_0-e,x_0+e]$. Propagate reachable heights.
+\[
+  A_j=\max(x_j-e,A_{j-1}+L_j),\quad B_j=\min(x_j+e,B_{j-1}+U_j).
+\]
+Expand each recurrence. Every comparison of a lower term to an upper term follows from a window inequality after dropping their common suffix using $L_t\le U_t$. The intervals are nonempty. Choose a final height and follow feasible predecessors back to the start.
+\begin{focus}
+\textbf{Exact threshold.} For one choice take half the largest positive violation at $e=0$, or zero if none. Minimize over choices to obtain $e_*$. The evidence forces a miss exactly when $e<e_*$. At equality the backwards construction gives an explicit alternative.
+\end{focus}
+\trail{\stlink{rounded_peak.py}{Exact rational implementation}\enspace /\enspace \stlink{tests/test_rounded_peak.py}{Tests and counterexamples}. Only scalar motion with the stated integration rule and independent closed error intervals is considered.}
+
+\page{fastlog}{36\enspace /\enspace Appendix C\quad ·\quad Efficient search}{Search the full log in near-linear time}{A direct search checks each possible sampled extremum against every gap. Share the parts of the calculation that do not depend on which sample is fixed.}
+\sub{Separate the common cost from one local change}
+Before fixing a sample, write $d_j=x_j-x_{j-1}$, $f_j=d_j-\delta b_j$, $g_j=\delta a_j-d_j$ and $z=\delta n |c|$. The common doubled radius is the largest violation over consecutive windows $W$.
+\[
+  G(z)=\max\left(0,\ \max_W\sum_{j\in W}(f_j-z),\
+      \max_W\sum_{j\in W}(g_j-z)\right).
+\]
+For a fixed $z$, two running sums find this value in linear time. Reset a sum to zero whenever it becomes negative. Fixing the upper rate at sample $k>0$ adds $2\delta r$ to $g_k$ alone. Only windows containing gap $k$ can gain. If we fix the lower rate, use $f$ instead.
+
+Let $S_j$ be the prefix sums of the affected sequence, starting at $S_0=0$. For a given candidate the strongest window that contains its gap has value
+\[
+  \max_{0\le i<k}(iz-S_i)+\max_{k\le j\le N}(S_j-jz).
+\]
+Add $2\delta r$ and take the maximum with zero to obtain the local cost $C$. Use zero for sample 0. The true doubled radius for this candidate is $\max(G,C)$.
+\sub{Use two sweeps and a crossing}
+The two maxima are upper envelopes of lines. Sweep forwards for slopes $i$ and backwards for slopes $-j$. Both insert lines in increasing slope order. Remove a middle line if the next intersection precedes its previous one. Binary search gives each query in $O(\log N)$ time.
+
+Order candidates by decreasing $z$. The common costs $G_j$ now increase weakly. Put $P_j=\min_{i\le j} C_i$, which decreases weakly. Then
+\[
+ \min_j \max(G_j,C_j)=\min_j\max(G_j,P_j).
+\]
+Indeed, $P_j\le C_j$. Conversely the earlier index $i$ realizing $P_j$ also has $G_i\le G_j$. Its actual cost is no larger than $\max(G_j,P_j)$. Search for the crossing and check both sides. If there is no crossing, use the last index.
+\begin{focus}
+\textbf{Cost.} Sorting, line queries and logarithmically many full scans take $O(N\log N)$ operations with $O(N)$ storage, excluding integer bit costs. A final scan locates a witness. The explicit quadratic implementation remains available for verification.
+\end{focus}
+\trail{See \stlink{ROUNDING.md}{the full argument}. Background on \href{https://doi.org/10.1145/358234.381162}{consecutive sums} and \href{https://cp-algorithms.com/geometry/convex_hull_trick.html}{upper envelopes of lines}.}
+
+\page{loggerlab}{37\enspace /\enspace Appendix C\quad ·\quad Replication}{Test the evidence under rounding}{A missed peak concerns the sampling process. A controller can issue perfectly valid commands and still move faster between log entries.}
+\sub{Read the results by controller}
+The 500 Hz record reveals higher speeds between samples in 194 original and all 199 corrected runs. Use only the rounded 20 Hz inputs for inference. Each column counts how many of the 199 recordings prove the miss. The rate increment stays at 1 mm/s.
+
+{\small\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{\textbf{Original}}&\multicolumn{2}{c}{\textbf{Corrected}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Height increment}&Gaps&Full log&Gaps&Full log\\\midrule
+0.1 mm&85&86&194&195\\
+0.2 mm&65&67&184&189\\
+0.5 mm&23&31&3&183\\
+1 mm&8&19&0&179\\
+2 mm&3&15&0&159\\
+5 mm&0&1&0&123\\
+10 mm&0&1&0&135\\
+\bottomrule
+\end{tabularx}}
+\sm{Gaps use a separate test with the largest allowed sampled magnitude. Sharing positions explained the entire gain on this dataset. The signed sample test can be stronger on other data.}
+\sub{Explain the apparent reversal}
+Rounding again changes the centers of the boxes. A 5 mm bin centered at 5 mm straddles the boundary between two 10 mm bins. Thirteen corrected runs gained a proof and one lost it. Enlarging a radius around \emph{fixed} readings can only remove evidence.
+\sub{Test the claim yourself}
+Save the \stlink{data/rounding/lift.csv}{41-row example} and \stlink{rounded_peak.py}{Python checker}. Use Python 3.10 or later with both files in the same folder. Type this command on one line.
+\begin{focus}
+{\ttfamily\small python rounded\_peak.py lift.csv --dt 0.002 --steps 25\\
+--rate-error 0.5 --position-error 0.5}
+\end{focus}
+Try a radius of 2.3125 mm. At equality the displayed alternative reaches exactly 72.5 mm/s. The independent linear programs let every one of 1,001 velocities vary. Of 82 sample and sign choices, 42 were feasible. Each matched its predicted critical radius within $10^{-7}$ mm.
+
+\textbf{Longer exercise.} A synthetic triangular wave has 72,001 readings over one hour. It rises 160 mm in two seconds. At 72.5 mm/s it could rise only 145 mm. The predicted 7.5 mm critical radius and the alternative heights agree at every sample.
+\trail{\stlink{data/rounding/results.csv}{All 2,786 records}\enspace /\enspace \stlink{lab/check_rounding_lp.py}{Linear programs}\enspace /\enspace \stlink{lab/long_log.py}{One hour of synthetic telemetry}\enspace /\enspace \stlink{CITATION.cff}{Citation}. Simulation only. These calculations cannot certify hardware.}

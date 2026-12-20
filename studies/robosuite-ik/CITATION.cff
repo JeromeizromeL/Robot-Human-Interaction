@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+type: software
+title: "Which joint did the robot limit? A reproducible study of whole-body inverse kinematics in robosuite"
+message: >-
+  Cite this study with its Git revision. Jerome Johny directed the project
+  and published it through his GitHub portfolio. OpenAI Codex assisted with
+  the investigation, code, experiments and writing. Cite robosuite and
+  MuJoCo separately when using the simulation results.
+authors:
+  - given-names: Jerome
+    family-names: Johny
+    website: https://github.com/JeromeizromeL
+date-released: "2026-12-20"
+repository-code: https://github.com/JeromeizromeL/Robot-Human-Interaction
+url: https://github.com/JeromeizromeL/Robot-Human-Interaction/tree/main/studies/robosuite-ik
+license: MIT
+abstract: >-
+  A simulation study of a torso rate limit applied to a different joint by
+  a whole-body inverse kinematics solver. The study includes a proposed
+  patch, regression cases, paired trajectories, inference from partial and
+  corrupted command logs, and methods for bounding unobserved velocities.
+  The project license covers original study software. The robosuite patch
+  retains the upstream license and notices.
+keywords:
+  - robotics
+  - inverse kinematics
+  - fault diagnosis
+  - robosuite
+  - MuJoCo
+  - velocity limits
+  - model validation
+references:
+  - type: software
+    title: robosuite
+    authors:
+      - name: ARISE Initiative
+    repository-code: https://github.com/ARISE-Initiative/robosuite
+    commit: 5ce6643f3092639d08f7b0f90ed1c6a84f50552c
+  - type: software
+    title: MuJoCo
+    authors:
+      - name: Google DeepMind
+    repository-code: https://github.com/google-deepmind/mujoco
+    version: "3.3.7"

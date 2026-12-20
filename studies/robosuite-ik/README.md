@@ -17,6 +17,7 @@ In a 20 cm upward reach, the whole-body solver requested **1.414 m/s** at the to
 - **For a quick explanation**, start with report pages 2–5. Page 24 gives a 90-second explanation. For a longer talk, use the [12 slides](report/jerome-johny-ik-talk.pdf) with [speaker notes](report/jerome-johny-ik-notes.pdf).
 - **For a demonstration**, save [explorer.html](explorer.html) with GitHub's **Download raw file** button and open the saved file locally in a browser. Change the hand target, replay the motion, remove an observation, and see when two different answers become possible. The lesson works offline.
 - **For a different goal**, save [the 199-target viewer](https://github.com/JeromeizromeL/Robot-Human-Interaction/raw/refs/heads/main/studies/robosuite-ik/tracking.html) locally. Choose a target, click either chart to set the time, and compare the 20 Hz dots with the 500 Hz trace.
+- **For a measurement exercise**, save [the rounded-log lesson](https://github.com/JeromeizromeL/Robot-Human-Interaction/raw/refs/heads/main/studies/robosuite-ik/rounding.html). Adjust the error radius, inspect the alternative motion and export any 41-row example for the Python checker.
 - **For code review**, run the [minimal reproducer](patches/reproduce_limit.py), inspect the [two-file patch](patches/robosuite-ik.patch) and compare the [test logs](VALIDATION.md).
 
 ## Run a small example
@@ -56,6 +57,20 @@ Across the corrected 20 cm reach, a controller log sampled at 20 Hz reports a pe
 
 The [full tracking experiment](MOTION.md) holds each of the 199 hand targets for two seconds per version. Its [interactive viewer](tracking.html) includes the two measurements in every trial, alongside the error at each hand pair and the last 100 ms test.
 
+## What if the measurements are rounded?
+
+Take the corrected lift. The first 750 ms show a 59 mm rise after rounding. Even with 0.5 mm error per reading the lift rose by at least 58 mm. If the sampled peak really were the maximum, the largest rate allowed by the rounded log would give at most 54.375 mm. **Something moved faster between readings.**
+
+[Try the 41-row CSV](data/rounding/lift.csv) with Python 3.10 or newer. The [proof](ROUNDING.md) gives an exact threshold and a way to compute it in $O(N\log N)$ arithmetic operations for $N$ samples.
+
+```sh
+python rounded_peak.py data/rounding/lift.csv --dt 0.002 --steps 25 --position-error 0.5 --rate-error 0.5
+```
+
+Across 199 corrected reaches rounded to 1 mm and 1 mm/s, the individual 50 ms checks could not establish a missed peak in any run. Enforcing consistent heights across the full record proved a miss in 179 of 199. The high-rate records reveal one in all 199. This count measures what the log can establish. Its numerical match to the first-command count above is coincidental.
+
+![The corrected 20 cm lift exceeds the combined rounding allowance. A separate comparison shows which missed peaks can be proved from local gaps and from the full log.](figures/rounding.png)
+
 ## Find a shared limit with missing or corrupted observations
 
 [Read the derivation](GROUPS.md) or run `python group_example.py` to find three grouped joints on a simulated GR1. Four deliberately chosen hand targets allow one missing answer and one arbitrary bad answer under the stated noise bound. The [audit](audit_groups.py) checks all 4,960 possible groups of three from 32 joints. The original GR1 order already works. Deliberately changing the order exposes the issue.
@@ -77,6 +92,7 @@ Run `python inspect_log.py` for a damaged GR1 example. Use `python audit_command
 | [Known-size inference](membership.py) | Return the two best distinct explanations and the exact interval of error tolerances permitting unique identification. |
 | [Bounded inverse kinematics](bounded_ik.py) | Solve a local damped least-squares problem with position and velocity bounds. Report stationarity and an objective-gap bound. |
 | [Peak inference](peak_bounds.py) | Construct the smallest and largest possible hidden peak consistent with a discrete log and an optional velocity increment bound. |
+| [Rounded-log checker](rounded_peak.py) | Find the exact height tolerance that admits an alternative without a hidden speed peak. Includes CSV input, a constructed history and a [worked example](ROUNDING.md). |
 | [Trajectory audit](audit_motion.py) | Check all 398 trajectories, match controller samples and compare each pair of reaches. |
 | [Independent tests](tests/) | Check the estimators against exhaustive search and the bounded solver against SciPy and face enumeration. |
 
@@ -91,4 +107,4 @@ Only the patch is intended for robosuite. The diagnostic and optimization experi
 
 Jerome Johny commissioned and directed this project. OpenAI Codex assisted with investigation, implementation, experiments and writing. The underlying simulator and robot models are the work of the robosuite and MuJoCo contributors. See [Zhu et al.](https://arxiv.org/abs/2009.12293), [Todorov et al.](https://doi.org/10.1109/IROS.2012.6386109) and the [original code](https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/utils/ik_utils.py). This directory is an independent contribution. It makes no claim of upstream acceptance or hardware certification.
 
-The [MIT license](LICENSE) applies to the original study code in this directory. The patch includes code under the [upstream notices](patches/LICENSE-robosuite.txt).
+Use [CITATION.cff](CITATION.cff) with the specific Git revision when citing the study. The [MIT license](LICENSE) applies to the original study code in this directory. The patch includes code under the [upstream notices](patches/LICENSE-robosuite.txt).

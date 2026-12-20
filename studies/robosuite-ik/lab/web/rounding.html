@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Did the logger miss a speed peak? · Jerome Johny</title>
+<style><!--STYLE--></style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand"><span><b>JJ</b> Jerome Johny</span><span>Robotics &nbsp; / &nbsp; Measured motion</span></div>
+    <div class="intro">
+      <div><p class="kicker">TIAGo &nbsp; / &nbsp; Simulation lab</p>
+        <h1>Did the logger miss a speed peak?</h1>
+        <p class="lead">The simulator takes 25 steps for every saved reading. Could a faster motion be hiding in the 24 steps we lost? Try a log with rounded heights and velocities.</p></div>
+      <div class="clock" aria-label="Only one in every 25 physics ticks appears in the slow log">
+        <div class="clocks"><b>500 Hz</b><span aria-hidden="true">→</span><b>20 Hz</b></div>
+        <div id="ticks" aria-hidden="true"></div>
+        <p>24 hidden velocities per gap</p>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>This offline experiment needs JavaScript. The report includes the example and proof.</noscript>
+  <section class="choices" aria-label="Recording settings">
+    <label>Controller<select id="side"><option value="after">Corrected</option><option value="before">Original</option></select></label>
+    <label>Hand target<select id="trial"></select></label>
+    <label>Height increment<select id="grid"></select></label>
+    <button id="reset">Reset example</button>
+  </section>
+  <div class="split">
+    <section class="card chart">
+      <p class="tag">01 &nbsp; / &nbsp; Try another explanation</p>
+      <h2>How far must the readings shift?</h2>
+      <p>To hide the peak, the true heights could follow the orange line relative to the reported heights. The band shows how much measurement error you allow.</p>
+      <div class="legend"><span><i class="sample"></i>Required shift for one alternative</span><span><i class="band"></i>Allowed error</span></div>
+      <svg id="graph" role="img" aria-labelledby="graphicLabel graphDesc"></svg>
+      <p class="small" id="graph-caption"></p>
+      <div class="slider-label"><label for="radius">Allowed height error</label><output id="value" for="radius"></output></div>
+      <input type="range" id="radius" min="0" max="1" value="0" step="1">
+      <div class="shortcuts"><button id="actual">Half an increment</button><button id="boundary">Exact boundary</button><button id="below">Just below</button></div>
+    </section>
+    <div class="stack">
+      <section class="card result" id="result" aria-live="polite">
+        <p class="tag">02 &nbsp; / &nbsp; What the log proves</p>
+        <h2 id="verdict"></h2>
+        <p id="interpret"></p>
+        <div class="summary">
+          <div><span>Single-gap boundary</span><strong id="single"></strong></div>
+          <div><span>Full-log boundary</span><strong id="limit"></strong></div>
+        </div>
+        <p id="decision"></p>
+      </section>
+      <section class="card reveal">
+        <p class="tag">03 &nbsp; / &nbsp; Check the simulation</p>
+        <h2>What really happened?</h2>
+        <details id="reveal"><summary>Reveal the original measurements</summary>
+          <p id="truth"></p>
+          <p class="small">These values come from the simulation before rounding. Only the 41 rounded readings enter the test.</p>
+        </details>
+        <p id="sample-note" class="small"></p>
+      </section>
+    </div>
+  </div>
+  <section class="card case">
+    <div><p class="tag">04 &nbsp; / &nbsp; Account for the motion</p><h2 id="interval"></h2></div>
+    <p id="explain"></p>
+    <p id="detail"></p>
+    <p class="fine">The rate grid stays at 1 mm/s. Each signed rate can differ by up to 0.5 mm/s. Changing the height increment rounds the saved positions again. The slider changes the uncertainty around those same rounded heights.</p>
+  </section>
+  <section class="card data">
+    <div class="export"><div><p class="tag">05 &nbsp; / &nbsp; Inspect every reading</p><h2>Reproduce this test</h2></div>
+      <button id="save">Save the 41-row CSV</button></div>
+    <p>Use the Python checker with the downloaded file. Its answer depends only on this CSV, the time step, sample spacing and uncertainty radii.</p>
+    <pre id="command"></pre>
+    <details><summary>View readings and the alternative history</summary>
+      <p class="small">Positions use mm. Rates use mm/s. Each alternative starts at its height in row 0. Advance 24 ticks at the interior rate in the next row, then use that row's last rate for one tick. Each tick lasts 2 ms. Values in this table are rounded for display.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="41 samples from the selected log">
+        <table><thead><tr><th>Time (ms)</th><th>Height</th><th>Rate</th><th>Alternative height</th><th>Interior rate</th><th>Last rate</th></tr></thead><tbody id="rows"></tbody></table>
+      </div>
+    </details>
+  </section>
+  <aside>
+    <h2>What can you conclude?</h2>
+    <p>The orange history is a mathematical possibility at the exact boundary. It minimizes the largest height change needed to explain the recording without a missed peak. Below that radius, every such explanation fails. At or above it, the recording permits one. Other histories could still contain much faster motion.</p>
+    <p>This exercise assumes one scalar slide, an exact clock and a position increment given by the velocity at the end of each physics tick. No force, acceleration or collision constraint is imposed. The comparison concerns a sampling gap. Physical safety and speed-limit compliance need separate tests.</p>
+  </aside>
+</main>
+<footer><div class="wrap"><strong>Jerome Johny</strong> · Project direction &nbsp; / &nbsp; OpenAI Codex assisted with code, analysis and writing.<br>
+  <a href="https://github.com/JeromeizromeL/Robot-Human-Interaction/blob/main/studies/robosuite-ik/ROUNDING.md">Derivation and references</a> · <a href="https://github.com/JeromeizromeL/Robot-Human-Interaction/blob/main/studies/robosuite-ik/rounded_peak.py">Python checker</a> · TIAGo in robosuite and MuJoCo
+</div></footer>
+<script type="application/json" id="dataset"><!--DATA--></script>
+<script><!--SCRIPT--></script>
+</body></html>

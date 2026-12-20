@@ -155,3 +155,34 @@ node lab/check_tracking.cjs
 ```
 
 The `runs` folder must exist for the example destination. To test the rebuilt HTML directly, generate it with the default output name `python -m lab.tracking_web` in a disposable copy, followed by `node lab/check_tracking.cjs`. For freshly simulated tables add `--data runs/feedback` to the two Python commands. The Node.js check always uses `data/motion/`. See the [motion study](MOTION.md) and [peak proof](PEAKS.md) for interpretation and limitations.
+
+## 12. Check rounded logs
+
+Use Python 3.10 or later. The first commands need no additional packages or network access. They reproduce the corrected lift example from the rounded file, then test the full collection against all 398 high-rate records. Running the full audit can take several minutes.
+
+```sh
+python rounded_peak.py data/rounding/lift.csv --dt 0.002 --steps 25 --position-error 0.5 --rate-error 0.5
+python audit_rounding.py --all
+python -m lab.long_log
+```
+
+The first command should require a missed peak. Its critical radius is 37/16 mm. At `--position-error 2.3125` an alternative exists. Add `--json` for a threshold witness. The synthetic long log uses 72,001 observations and checks each optimal height against the analytic triangular wave. It represents one hour of telemetry at 20 Hz. Its critical radius is 7.5 mm. Reported CPU time depends on the machine.
+
+To regenerate the three data files in a new directory, run `python audit_rounding.py --write runs/rounded-check`. The source is the 20 Hz policy logs in `data/motion/`. High-rate trajectories are used only to check the calculation. See [the derivation](ROUNDING.md) and [the result columns](data/README.md#rounded-velocity-logs).
+
+For independent optimization and rendering use the pinned packages from section 3. The lift check has a separate signed velocity variable for every one of 1,001 ticks. The figure command regenerates files in `figures/`, so work in a disposable copy.
+
+```sh
+python -m pytest -q tests/test_rounded_peak.py
+python -m lab.check_rounding_lp
+python -m lab.rounding_figure
+```
+
+To recreate the offline lesson, run the following commands in a disposable copy. Only the Python standard library is needed to build it. The checker uses Node.js 18 or later. It checks all 2,786 boundary values and intervals, reconstructs each alternative trajectory, and validates all 114,226 CSV rows available for download.
+
+```sh
+python -m lab.rounding_web
+node lab/check_rounding.cjs
+```
+
+Open [rounding.html](rounding.html) locally in a browser and select **Save the 41-row CSV**. The example command updates to match the selected file, clock and error radii. Use a different location for each download if the browser renames repeated files. The displayed measurements and calculations run entirely in the browser.

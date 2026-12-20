@@ -22,6 +22,8 @@ In the study directory, with Python 3.10 or newer and NumPy, run `python inspect
 
 The sharpest unrestricted lower bound in the corrected run occurs between 300 and 350 ms. The highest observed speed occurs later at 710 ms. The interval that best proves a missed peak can differ from the interval containing the actual peak.
 
+For **rounded height and velocity readings**, use [the separate interval test](ROUNDING.md). It shares uncertain positions across the whole log and constructs an alternative history at the decision boundary.
+
 ## 1. Start with an exact discrete log
 
 Take one scalar slide or unwrapped scalar angle. Let $v_0,v_m$ be signed velocities at two consecutive readings, separated by $m$ equal physics steps of length $\delta$. Assume the integration rule
